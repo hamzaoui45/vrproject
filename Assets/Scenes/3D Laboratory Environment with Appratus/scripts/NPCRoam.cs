@@ -100,8 +100,13 @@ public class NPCRoam : MonoBehaviour, IInteractable
     private void Start()
     {
         // Recherche d'un GameObject par son tag
-        GameObject playerObject = GameObject.FindWithTag("Player");
-        if (playerObject != null) player = playerObject.transform;
+        // La tête du joueur : la caméra principale (FPS ou casque VR)
+        if (Camera.main != null) player = Camera.main.transform;
+        else
+        {
+            GameObject playerObject = GameObject.FindWithTag("Player");
+            if (playerObject != null) player = playerObject.transform;
+        }
 
         GoToNextPoint();
     }

@@ -2,10 +2,15 @@
     <Style src="LabHUD.uss" />
     <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
         <ui:VisualElement name="task-panel" class="task-panel" picking-mode="Ignore">
+            <ui:Label name="timer" class="timer" text="05:00" picking-mode="Ignore" />
             <ui:ProgressBar name="progress" class="progress" title="TÂCHES TERMINÉES   0/4" low-value="0" high-value="4" value="0" />
             <ui:VisualElement name="task-list" class="task-list" picking-mode="Ignore" />
             <ui:Label name="feedback" class="feedback" text="" picking-mode="Ignore" />
         </ui:VisualElement>
         <ui:Label name="prompt" class="prompt" text="E : interagir" picking-mode="Ignore" />
+        <ui:VisualElement name="result" class="result" picking-mode="Ignore">
+            <ui:Label name="result-title" class="result-title" text="MISSION RÉUSSIE" picking-mode="Ignore" />
+            <ui:Label name="result-text" class="result-text" text="" picking-mode="Ignore" />
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

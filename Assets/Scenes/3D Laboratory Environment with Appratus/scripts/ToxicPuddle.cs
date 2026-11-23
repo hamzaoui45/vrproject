@@ -15,6 +15,7 @@ public class ToxicPuddle : MonoBehaviour
 
     private BoxCollider zone;
     private float size;
+    private bool absorbing;
 
     private void Awake()
     {
@@ -38,7 +39,7 @@ public class ToxicPuddle : MonoBehaviour
     private void Update()
     {
         // La flaque s'étale jusqu'à sa taille maximale
-        if (size >= maxSize) return;
+        if (absorbing || size >= maxSize) return;
 
         size = Mathf.MoveTowards(size, maxSize, spreadSpeed * Time.deltaTime);
         ApplySize();
@@ -59,13 +60,17 @@ public class ToxicPuddle : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        if (!other.CompareTag("Player")) return;
+        // Le joueur : son objet ou son rig (XR Origin) porte le tag Player
+        if (!other.CompareTag("Player") && !other.transform.root.CompareTag("Player")) return;
 
         ScenarioManager sm = ScenarioManager.Instance;
         if (sm == null) return;
 
         if (sm.CompletedSteps < requiredEquipment)
+        {
             sm.onFeedback.Invoke("Zone contaminée ! Équipez-vous d'abord");
+            sm.onWrongAction.Invoke();   // compte comme une erreur
+        }
         else
             sm.onFeedback.Invoke("Zone contaminée : vous êtes protégé");
     }
@@ -74,5 +79,30 @@ public class ToxicPuddle : MonoBehaviour
     {
         if (other.CompareTag("Player"))
             Debug.Log("Le joueur a quitté la zone contaminée");
+    }
+
+    // Appelée par le kit absorbant quand il touche la flaque
+    public bool Absorb(string stepId)
+    {
+        if (absorbing) return false;
+
+        ScenarioManager sm = ScenarioManager.Instance;
+        if (sm != null && !sm.TryCompleteStep(stepId)) return false;
+
+        absorbing = true;
+        StartCoroutine(Shrink());
+        return true;
+    }
+
+    // La flaque rétrécit puis disparaît
+    private System.Collections.IEnumerator Shrink()
+    {
+        while (size > 0.05f)
+        {
+            size = Mathf.MoveTowards(size, 0f, spreadSpeed * 3f * Time.deltaTime);
+            ApplySize();
+            yield return null;
+        }
+        Destroy(gameObject);
     }
 }
