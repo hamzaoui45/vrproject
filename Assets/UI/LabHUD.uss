@@ -130,3 +130,55 @@
     color: rgb(255, 255, 255);
     text-shadow: 2px 2px 3px rgba(0, 0, 0, 0.9);
 }
+
+/* ---------- Chronomètre ---------- */
+.timer {
+    font-size: 28px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    margin-bottom: 6px;
+}
+
+.timer.low {
+    color: rgb(255, 77, 77);
+}
+
+/* ---------- Écran de fin (score et note) ---------- */
+.result {
+    position: absolute;
+    left: 30%;
+    right: 30%;
+    top: 30%;
+    padding: 30px;
+    background-color: rgba(20, 20, 20, 0.92);
+    border-width: 4px;
+    border-color: rgb(255, 204, 26);
+    align-items: center;
+    display: none;
+}
+
+.result.visible {
+    display: flex;
+}
+
+.result.failed {
+    border-color: rgb(255, 77, 77);
+}
+
+.result-title {
+    font-size: 40px;
+    -unity-font-style: bold;
+    color: rgb(255, 204, 26);
+    margin-bottom: 14px;
+}
+
+.result.failed .result-title {
+    color: rgb(255, 77, 77);
+}
+
+.result-text {
+    font-size: 24px;
+    color: rgb(255, 255, 255);
+    -unity-text-align: middle-center;
+    white-space: normal;
+}

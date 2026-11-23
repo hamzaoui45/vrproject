@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Events;
 
 // Erlenmeyer qui se casse s'il heurte quelque chose assez fort.
 // Composant ajouté dans l'Inspector sur l'erlenmeyer "Erlenmeyer (accident)".
@@ -8,6 +9,7 @@ public class BreakableFlask : MonoBehaviour
 {
     [SerializeField] private float breakSpeed = 2f;        // vitesse de choc minimale pour casser
     [SerializeField] private GameObject puddlePrefab;      // prefab ToxicPuddle (glissé dans l'Inspector)
+    public UnityEvent onBroken;                            // ex. : déclenche le départ de feu
 
     private bool armed;     // le verre ne peut casser qu'après avoir été poussé
     private bool broken;
@@ -44,6 +46,8 @@ public class BreakableFlask : MonoBehaviour
 
         if (ScenarioManager.Instance != null)
             ScenarioManager.Instance.onFeedback.Invoke("Fuite de produit ! Équipez-vous puis donnez l'alerte");
+
+        onBroken.Invoke();
 
         // Destruction du verre cassé
         Destroy(gameObject);

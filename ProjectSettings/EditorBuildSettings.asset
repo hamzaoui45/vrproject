@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/3D Laboratory Environment with Appratus/Scenes/Laboratory Scene VR.unity
+    guid: c0d19f850eab7e94281870ce0b3d9a5d
+  - enabled: 1
     path: Assets/Scenes/3D Laboratory Environment with Appratus/Scenes/Laboratory Scene.unity
     guid: 9fc0d4010bbf28b4594072e72b8655ab
   - enabled: 1

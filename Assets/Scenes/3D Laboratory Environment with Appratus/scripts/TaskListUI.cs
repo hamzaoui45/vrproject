@@ -9,6 +9,7 @@ public class TaskListUI : MonoBehaviour
     [SerializeField] private VisualTreeAsset taskRowTemplate;   // TaskRow.uxml, dupliqué pour chaque tâche
     [SerializeField] private string barTitle = "TÂCHES TERMINÉES";
     [SerializeField] private float feedbackDuration = 2f;
+    [SerializeField] private ScenarioScore score;              // chronomètre et score (optionnel)
 
     private ScenarioManager sm;
 
@@ -17,6 +18,10 @@ public class TaskListUI : MonoBehaviour
     private ProgressBar progress;
     private VisualElement taskList;
     private Label feedback;
+    private Label timer;
+    private VisualElement result;
+    private Label resultTitle;
+    private Label resultText;
 
     private readonly List<VisualElement> rows = new List<VisualElement>();
     private IVisualElementScheduledItem hideFeedback;
@@ -31,6 +36,10 @@ public class TaskListUI : MonoBehaviour
         progress  = root.Q<ProgressBar>("progress");
         taskList  = root.Q<VisualElement>("task-list");
         feedback  = root.Q<Label>("feedback");
+        timer     = root.Q<Label>("timer");
+        result    = root.Q<VisualElement>("result");
+        resultTitle = root.Q<Label>("result-title");
+        resultText  = root.Q<Label>("result-text");
 
         // Réactivation : le scénario est déjà connu, on reconstruit l'interface
         if (sm != null) Setup();
@@ -61,6 +70,7 @@ public class TaskListUI : MonoBehaviour
         sm.onStepCompleted.AddListener(OnStep);
         sm.onFeedback.AddListener(ShowFeedback);
         sm.onScenarioFinished.AddListener(OnFinished);
+        if (score != null) score.onFinished.AddListener(ShowResult);
         subscribed = true;
     }
 
@@ -70,6 +80,7 @@ public class TaskListUI : MonoBehaviour
         sm.onStepCompleted.RemoveListener(OnStep);
         sm.onFeedback.RemoveListener(ShowFeedback);
         sm.onScenarioFinished.RemoveListener(OnFinished);
+        if (score != null) score.onFinished.RemoveListener(ShowResult);
         subscribed = false;
     }
 
@@ -90,6 +101,14 @@ public class TaskListUI : MonoBehaviour
 
     private void Update()
     {
+        // Chronomètre : temps restant en minutes:secondes
+        if (score != null && timer != null)
+        {
+            int seconds = Mathf.CeilToInt(score.Remaining);
+            timer.text = (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00");
+            if (seconds <= 30) timer.AddToClassList("low");
+        }
+
         if (progress == null) return;
 
         // La barre se remplit en douceur jusqu'au nombre d'étapes terminées
@@ -146,7 +165,8 @@ public class TaskListUI : MonoBehaviour
         feedback.text = msg;
 
         // Erreurs et alertes en rouge (classe .wrong du USS)
-        bool alert = msg.Contains("Mauvaise") || msg.Contains("Fuite") || msg.Contains("Équipez-vous");
+        bool alert = msg.Contains("Mauvaise") || msg.Contains("Fuite") || msg.Contains("Équipez-vous")
+                     || msg.Contains("feu !") || msg.Contains("à terre") || msg.Contains("écoulé");
         if (alert) feedback.AddToClassList("wrong");
         else feedback.RemoveFromClassList("wrong");
 
@@ -154,5 +174,20 @@ public class TaskListUI : MonoBehaviour
         hideFeedback?.Pause();
         hideFeedback = feedback.schedule.Execute(() => feedback.text = "")
                                        .StartingIn((long)(feedbackDuration * 1000));
+    }
+
+    // Écran de fin : réussite ou échec, score, note, erreurs et temps
+    private void ShowResult()
+    {
+        if (result == null || score == null) return;
+
+        int seconds = Mathf.FloorToInt(score.Elapsed);
+        resultTitle.text = score.Success ? "MISSION RÉUSSIE" : "MISSION ÉCHOUÉE";
+        resultText.text = "Score : " + score.Score + "/100   Note : " + score.Grade
+                        + "\nErreurs : " + score.Mistakes
+                        + "   Temps : " + (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00");
+
+        if (!score.Success) result.AddToClassList("failed");
+        result.AddToClassList("visible");
     }
 }
