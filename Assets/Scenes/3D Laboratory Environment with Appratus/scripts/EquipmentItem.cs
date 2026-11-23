@@ -3,9 +3,9 @@ using UnityEngine;
 
 public class EquipmentItem : MonoBehaviour, IInteractable
 {
-    public string equipmentId = "lunettes";
-    public string displayName = "Lunettes";
-    public float animDuration = 0.4f;
+    [SerializeField] private string equipmentId = "lunettes";
+    [SerializeField] private string displayName = "Lunettes";
+    [SerializeField] private float animDuration = 0.4f;
 
     bool collected;
 
@@ -13,7 +13,15 @@ public class EquipmentItem : MonoBehaviour, IInteractable
 
     public void Interact()
     {
+        Debug.Log("Interact: '" + equipmentId + "' | manager trouvé: " + (ScenarioManager.Instance != null));
+
         if (collected) return;
+
+        // ask the scenario first: right item at the right time?
+        if (ScenarioManager.Instance != null &&
+            !ScenarioManager.Instance.TryCompleteStep(equipmentId))
+            return;
+
         collected = true;
         StartCoroutine(PickupAnimation());
     }
@@ -38,7 +46,6 @@ public class EquipmentItem : MonoBehaviour, IInteractable
             yield return null;
         }
 
-        Debug.Log("Équipement récupéré : " + displayName);
         Destroy(gameObject);
     }
 }

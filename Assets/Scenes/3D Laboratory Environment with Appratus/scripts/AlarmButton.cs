@@ -3,14 +3,16 @@ using UnityEngine.Events;
 
 public class AlarmButton : MonoBehaviour, IInteractable
 {
-    public Transform alarmLight;
-    public float spinSpeed = 180f;
+    [SerializeField] private string stepId = "alarme";
+    [SerializeField] private Transform alarmLight;
+    [SerializeField] private float spinSpeed = 180f;
     public UnityEvent onPressed;
+    public UnityEvent onStopped;
 
     AudioSource audioSource;
     bool ringing;
 
-    public string Prompt => ringing ? "Alarme déclenchée" : "E : déclencher l'alarme";
+    public string Prompt => ringing ? "E : éteindre l'alarme" : "E : déclencher l'alarme";
 
     void Awake()
     {
@@ -22,14 +24,51 @@ public class AlarmButton : MonoBehaviour, IInteractable
         if (alarmLight != null) alarmLight.gameObject.SetActive(false);
     }
 
+    // On s'abonne au scénario : quand une étape est terminée, on vérifie si c'est le tour de l'alarme
+    void Start()
+    {
+        if (ScenarioManager.Instance != null)
+            ScenarioManager.Instance.onStepCompleted.AddListener(CheckScenarioStep);
+    }
+
+    void OnDestroy()
+    {
+        if (ScenarioManager.Instance != null)
+            ScenarioManager.Instance.onStepCompleted.RemoveListener(CheckScenarioStep);
+    }
+
+    // E allume / éteint l'alarme à tout moment
     public void Interact()
     {
-        if (ringing) return;
-        ringing = true;
+        if (ringing) StopAlarm();
+        else StartAlarm();
+    }
 
+    // L'étape « Déclencher l'alarme » est validée si l'alarme sonne au bon moment du scénario
+    void CheckScenarioStep()
+    {
+        ScenarioManager sm = ScenarioManager.Instance;
+        if (ringing && sm != null && sm.IsCurrentStep(stepId))
+            sm.TryCompleteStep(stepId);
+    }
+
+    void StartAlarm()
+    {
+        ringing = true;
         if (alarmLight != null) alarmLight.gameObject.SetActive(true);
         audioSource.Play();
         onPressed.Invoke();
+
+        // Si c'est le bon moment du scénario, l'étape est validée tout de suite
+        CheckScenarioStep();
+    }
+
+    void StopAlarm()
+    {
+        ringing = false;
+        audioSource.Stop();
+        if (alarmLight != null) alarmLight.gameObject.SetActive(false);
+        onStopped.Invoke();
     }
 
     void Update()

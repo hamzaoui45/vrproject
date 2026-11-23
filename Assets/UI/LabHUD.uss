@@ -1,0 +1,132 @@
+/* ---------- Conteneur principal ---------- */
+.hud {
+    flex-grow: 1;
+    padding: 20px;
+}
+
+/* ---------- Panneau des tâches (en haut à gauche) ---------- */
+.task-panel {
+    width: 560px;
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.5s;
+}
+
+/* Ajoutée par code au démarrage : le panneau apparaît en fondu */
+.task-panel.visible {
+    opacity: 1;
+}
+
+/* ---------- Barre de progression (contrôle ProgressBar) ---------- */
+.progress {
+    margin: 0 0 8px 0;
+}
+
+.progress .unity-progress-bar__background {
+    height: 44px;
+    background-color: rgb(71, 71, 71);
+    border-width: 4px;
+    border-color: rgb(13, 13, 13);
+}
+
+.progress .unity-progress-bar__progress {
+    background-color: rgb(51, 217, 64);
+}
+
+.progress .unity-progress-bar__title {
+    color: rgb(255, 255, 255);
+    font-size: 20px;
+    -unity-font-style: bold;
+}
+
+/* Mission terminée : la barre devient dorée */
+.progress.finished .unity-progress-bar__progress {
+    background-color: rgb(255, 204, 26);
+}
+
+/* ---------- Liste des tâches ---------- */
+.task-list {
+    background-color: rgba(26, 26, 26, 0.85);
+    padding: 14px 16px;
+}
+
+.task-row {
+    flex-direction: row;
+    align-items: center;
+    min-height: 42px;
+    transition-property: scale;
+    transition-duration: 0.3s;
+}
+
+/* Petit effet « pop » quand une tâche vient d'être terminée */
+.task-row.pop {
+    scale: 1.15 1.15;
+}
+
+.task-box {
+    width: 28px;
+    height: 28px;
+    margin-right: 14px;
+    padding: 5px;
+    background-color: rgb(77, 77, 77);
+}
+
+.task-check {
+    flex-grow: 1;
+    display: none;
+    background-color: rgb(77, 255, 102);
+}
+
+.task-text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    white-space: normal;
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: rgba(255, 255, 255, 0.55);
+}
+
+/* Tâche en cours : jaune */
+.task-row.current .task-box {
+    background-color: rgb(255, 235, 51);
+}
+
+.task-row.current .task-text {
+    color: rgb(255, 235, 51);
+}
+
+/* Tâche terminée : case cochée et texte vert */
+.task-row.done .task-check {
+    display: flex;
+}
+
+.task-row.done .task-text {
+    color: rgb(77, 255, 102);
+}
+
+/* ---------- Message de retour (Étape réussie / Mauvaise action) ---------- */
+.feedback {
+    margin-top: 8px;
+    white-space: normal;      /* le message revient à la ligne dans le panneau */
+    font-size: 26px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    text-shadow: 2px 2px 2px rgba(0, 0, 0, 0.9);
+}
+
+.feedback.wrong {
+    color: rgb(255, 77, 77);
+}
+
+/* ---------- Indication d'interaction (« E : prendre ... ») ---------- */
+.prompt {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 200px;
+    -unity-text-align: middle-center;
+    font-size: 30px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    text-shadow: 2px 2px 3px rgba(0, 0, 0, 0.9);
+}

@@ -13,7 +13,7 @@ public class ScenarioManager : MonoBehaviour
         public string description;  // text shown in the task list
     }
 
-    public List<Step> steps = new List<Step>
+    [SerializeField] private List<Step> steps = new List<Step>
     {
         new Step { id = "lunettes", description = "Mettre les lunettes de protection" },
         new Step { id = "gants",    description = "Enfiler les gants" },
@@ -29,13 +29,33 @@ public class ScenarioManager : MonoBehaviour
     int currentIndex;
     public int CompletedSteps => currentIndex;
 
-    void Awake() { Instance = this; }
+    // Lecture seule pour les autres scripts (ex. TaskListUI)
+    public IReadOnlyList<Step> Steps => steps;
+
+    void Awake()
+    {
+        Instance = this;
+    }
+
+    // Cette étape est-elle celle attendue maintenant ?
+    public bool IsCurrentStep(string id)
+    {
+        return currentIndex < steps.Count && Clean(steps[currentIndex].id) == Clean(id);
+    }
+
+    static string Clean(string s)
+    {
+        return string.IsNullOrEmpty(s) ? "" : s.Trim().ToLowerInvariant();
+    }
 
     public bool TryCompleteStep(string id)
     {
+        string expected = currentIndex < steps.Count ? steps[currentIndex].id : "aucun";
+        Debug.Log("Reçu: '" + id + "' | attendu: '" + expected + "'");
+
         if (currentIndex >= steps.Count) return false;
 
-        if (steps[currentIndex].id != id)
+        if (Clean(steps[currentIndex].id) != Clean(id))
         {
             onFeedback.Invoke("Mauvaise action !");
             onWrongAction.Invoke();
