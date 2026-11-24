@@ -11749,7 +11749,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8d74206c6644cc448ac97855fce2cd55, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModeSwitcher
-  desktopMode: 1
+  desktopMode: 0
   desktopPlayer: {fileID: 687582240}
   xrOrigin: {fileID: 104664020}
   xrSimulator: {fileID: 1075578870}
