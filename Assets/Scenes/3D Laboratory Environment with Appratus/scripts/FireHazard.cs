@@ -41,6 +41,7 @@ public class FireHazard : MonoBehaviour
     public void Ignite()
     {
         if (burning || extinguished) return;
+        if (!isActiveAndEnabled) return;   // feu désactivé dans la scène
 
         // Le feu démarre à côté de la flaque, posé sur le NavMesh (le sol)
         ToxicPuddle puddle = FindAnyObjectByType<ToxicPuddle>();
