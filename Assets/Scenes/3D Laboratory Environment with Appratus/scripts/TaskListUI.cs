@@ -19,6 +19,7 @@ public class TaskListUI : MonoBehaviour
     private VisualElement taskList;
     private Label feedback;
     private Label timer;
+    private int shownSeconds = -1;
     private VisualElement result;
     private Label resultTitle;
     private Label resultText;
@@ -105,14 +106,19 @@ public class TaskListUI : MonoBehaviour
         if (score != null && timer != null)
         {
             int seconds = Mathf.CeilToInt(score.Remaining);
-            timer.text = (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00");
-            if (seconds <= 30) timer.AddToClassList("low");
+            if (seconds != shownSeconds)   // on ne change le texte qu'une fois par seconde
+            {
+                shownSeconds = seconds;
+                timer.text = (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00");
+                if (seconds <= 30) timer.AddToClassList("low");
+            }
         }
 
         if (progress == null) return;
 
         // La barre se remplit en douceur jusqu'au nombre d'étapes terminées
-        progress.value = Mathf.MoveTowards(progress.value, targetValue, Time.deltaTime * 2f);
+        if (!Mathf.Approximately(progress.value, targetValue))
+            progress.value = Mathf.MoveTowards(progress.value, targetValue, Time.deltaTime * 2f);
     }
 
     private void OnStep()
