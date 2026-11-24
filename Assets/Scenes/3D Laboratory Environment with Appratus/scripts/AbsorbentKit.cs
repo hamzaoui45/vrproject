@@ -1,12 +1,14 @@
 using UnityEngine;
 
-// Kit absorbant : on le saisit et on le pose (ou le lance) sur la flaque.
+// Kit absorbant : on le prend (manette en VR, ou E au clavier) et on le pose sur la flaque.
 // La flaque est un trigger : OnTriggerEnter détecte le contact.
-public class AbsorbentKit : MonoBehaviour
+public class AbsorbentKit : HandHeldItem
 {
     [SerializeField] private string stepId = "absorber";
 
     private bool used;
+
+    public override string Prompt => held ? "E : poser le kit (sur la flaque)" : "E : prendre le kit absorbant";
 
     private void OnTriggerEnter(Collider other)
     {
@@ -18,6 +20,7 @@ public class AbsorbentKit : MonoBehaviour
         if (puddle.Absorb(stepId))
         {
             used = true;
+            if (held) Drop();
             Destroy(gameObject, 1f);
         }
     }
