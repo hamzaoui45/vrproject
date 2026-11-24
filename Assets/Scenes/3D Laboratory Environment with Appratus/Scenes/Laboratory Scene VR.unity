@@ -11070,7 +11070,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &559671769
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -17249,7 +17249,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &919249428
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -39083,8 +39083,6 @@ MonoBehaviour:
     description: Mettre la blouse
   - id: alarme
     description: "D\xE9clencher l'alarme"
-  - id: eteindre
-    description: "\xC9teindre le d\xE9part de feu"
   - id: secourir
     description: Secourir le technicien
   - id: evacuer

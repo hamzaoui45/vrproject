@@ -99,16 +99,27 @@ public class NPCRoam : MonoBehaviour, IInteractable
 
     private void Start()
     {
-        // Recherche d'un GameObject par son tag
-        // La tête du joueur : la caméra principale (FPS ou casque VR)
+        FindPlayer();
+        GoToNextPoint();
+    }
+
+    // La tête du joueur : la caméra principale (FPS ou casque VR), sinon l'objet tagué Player
+    private void FindPlayer()
+    {
         if (Camera.main != null) player = Camera.main.transform;
         else
         {
             GameObject playerObject = GameObject.FindWithTag("Player");
             if (playerObject != null) player = playerObject.transform;
         }
+    }
 
-        GoToNextPoint();
+    // Distance au sol (on ignore la hauteur : la tête du casque est à ~1,7 m du sol)
+    private static float FlatDistance(Vector3 a, Vector3 b)
+    {
+        a.y = 0f;
+        b.y = 0f;
+        return Vector3.Distance(a, b);
     }
 
     private void Update()
@@ -150,8 +161,10 @@ public class NPCRoam : MonoBehaviour, IInteractable
     private void UpdatePatrol()
     {
         // Le joueur est tout près : il le salue
+        if (player == null || !player.gameObject.activeInHierarchy) FindPlayer();
+
         if (player != null && Time.time - lastGreetTime > greetCooldown &&
-            Vector3.Distance(transform.position, player.position) < greetDistance)
+            FlatDistance(transform.position, player.position) < greetDistance)
         {
             StartGreet();
             return;
