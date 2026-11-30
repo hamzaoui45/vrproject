@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b1c7c2ba3cc271b4ba891377fdb5a69b, type: 3}
+  m_Name: 4_ProjectionOculaire
+  m_EditorClassIdentifier: Assembly-CSharp::ScenarioDefinition
+  title: Projection dans les yeux
+  briefing: "Le technicien a re\xE7u du produit dans les yeux. Guidez-le vers la douche oculaire, rincez, appelez les secours et accompagnez-le dehors."
+  hazard: 4
+  isWorkday: 0
+  timeLimit: 240
+  emergencyNumber: 190
+  steps:
+  - id: guider
+    description: Guider le technicien vers la douche oculaire
+  - id: rincer
+    description: "Rincer ses yeux \xE0 la douche oculaire"
+  - id: appeler
+    description: "Appeler le service d'urgence adapt\xE9"
+  - id: evacuer
+    description: "Accompagner le technicien vers l'ext\xE9rieur"

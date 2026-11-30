@@ -104,9 +104,10 @@ public static class Kit
         tmp.alignment = TextAlignmentOptions.Center;
         tmp.enableAutoSizing = true;
         tmp.fontSizeMin = 0.01f;
-        tmp.fontSizeMax = maxFont;
+        tmp.fontSizeMax = maxFont * 10f;   // TextMeshPro 3D : taille 10 = environ 1 m ; l'auto-size ajuste au cadre
         tmp.fontStyle = FontStyles.Bold;
         tmp.textWrappingMode = TextWrappingModes.Normal;
+        IgnoreForNavMesh(go);   // le texte n'est pas un sol
 
         if (parentScaled)
         {

@@ -19,3 +19,9 @@
 *.pidb
 *.booproj
 *.svclog
+
+# Fichiers générés par les outils de test
+/Captures/
+/selftest_*
+/simulation_build.txt
+/emergency_setup.txt

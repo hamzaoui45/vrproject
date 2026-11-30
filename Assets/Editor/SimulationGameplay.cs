@@ -54,6 +54,7 @@ public static partial class SimulationBuilder
         var root = new GameObject(RootName).transform;
 
         // ---------- 1. Bâtiment ----------
+        ClearLabDoorway();
         BuildBuilding(root);
         Physics.SyncTransforms();
 
@@ -82,7 +83,8 @@ public static partial class SimulationBuilder
         LightSwitch lightSwitch = LightSwitchAt(lab, new Vector3(1.35f, 1.2f, 0.13f), Vector3.forward, gas);
         BuildFlashlight(lab, new Vector3(2.12f, 1.1f, 3.5f), Vector3.left);
         List<RaycastHit> wallsNearAccident = Walls(Kit.FloorPoint(accidentPos));
-        EyewashStation eyewash = BuildEyewash(lab, Pick(wallsNearAccident, 0, accidentPos));
+        // Douche oculaire à l'entrée du labo, à côté de la hotte (poste de sécurité)
+        EyewashStation eyewash = BuildEyewash(lab, new RaycastHit { point = new Vector3(-6.375f, 1.3f, 3.65f), normal = Vector3.right });
         BuildWindow(lab, Pick(wallsNearAccident, 1, accidentPos), gas);
         ElectricalFault fault = BuildSparkingDevice(lab, accidentPos);
         Kit.Set(lightSwitch, "power", fault);
@@ -273,14 +275,13 @@ public static partial class SimulationBuilder
         Kit.Box(board, "Pied D", new Vector3(0.6f, 0.42f, -0.02f), new Vector3(0.05f, 0.85f, 0.05f), metalGrey, false);
         Kit.Box(board, "Socle", new Vector3(0f, 0.02f, -0.02f), new Vector3(1.4f, 0.04f, 0.4f), metalGrey, false);
 
-        TMP_Text title = Kit.Label(board.transform, "SIMULATION - LABORATOIRE", new Vector3(0f, 2.05f, 0.025f), new Vector2(1.4f, 0.14f), Color.white, 1f);
-        TMP_Text text = Kit.Label(board.transform, "", new Vector3(0f, 1.45f, 0.025f), new Vector2(1.35f, 0.9f), new Color(0.92f, 0.92f, 0.92f), 0.7f);
-        text.fontSizeMax = 0.6f;
+        TMP_Text title = Kit.Label(board.transform, "SIMULATION - LABORATOIRE", new Vector3(0f, 2.05f, 0.025f), new Vector2(1.4f, 0.14f), Color.white, 0.12f);
+        TMP_Text text = Kit.Label(board.transform, "", new Vector3(0f, 1.45f, 0.025f), new Vector2(1.35f, 0.9f), new Color(0.92f, 0.92f, 0.92f), 0.09f);
 
         var buttons = new GameObject("Boutons");
         buttons.transform.SetParent(board.transform, false);
         Button(buttons, director, ScenarioButton.Workday, "Journée de travail", new Vector3(0f, 1.82f, 0.035f), new Vector3(1.36f, 0.2f, 0.04f), buttonGreen);
-        Kit.Label(buttons.transform, "EXERCICES D'URGENCE", new Vector3(0f, 1.64f, 0.025f), new Vector2(1.3f, 0.08f), new Color(0.7f, 0.8f, 1f), 0.6f);
+        Kit.Label(buttons.transform, "EXERCICES D'URGENCE", new Vector3(0f, 1.64f, 0.025f), new Vector2(1.3f, 0.08f), new Color(0.7f, 0.8f, 1f), 0.06f);
 
         for (int i = 0; i <= drills.Count; i++)
         {
@@ -300,7 +301,7 @@ public static partial class SimulationBuilder
     private static void Button(GameObject parent, ScenarioDirector director, int index, string label, Vector3 pos, Vector3 size, Material mat)
     {
         GameObject button = Kit.Box(parent, "Bouton " + label, pos, size, mat, true);
-        Kit.Label(button.transform, label.ToUpper(), new Vector3(0f, 0f, 0.52f), new Vector2(0.92f, 0.7f), Color.white, 0.6f, true);
+        Kit.Label(button.transform, label.ToUpper(), new Vector3(0f, 0f, 0.52f), new Vector2(0.92f, 0.7f), Color.white, 0.06f, true);
         var sb = button.AddComponent<ScenarioButton>();
         var so = new SerializedObject(sb);
         so.FindProperty("director").objectReferenceValue = director;
@@ -337,8 +338,8 @@ public static partial class SimulationBuilder
         Kit.Box(hood, "Côté D", new Vector3(0.725f, 1.6f, 0.4f), new Vector3(0.05f, 1.32f, 0.8f), white, false);
         Kit.Box(hood, "Fond", new Vector3(0f, 1.6f, 0.04f), new Vector3(1.4f, 1.32f, 0.04f), Kit.Mat("Gris_Clair", new Color(0.8f, 0.82f, 0.84f), 0.5f), false);
         Kit.Box(hood, "Caisson haut", new Vector3(0f, 2.48f, 0.4f), new Vector3(1.5f, 0.45f, 0.8f), white, false);
-        Kit.Box(hood, "Vitre", new Vector3(0f, 2.0f, 0.79f), new Vector3(1.4f, 0.6f, 0.02f), glass, false);
-        Kit.Box(hood, "Barre vitre", new Vector3(0f, 1.7f, 0.8f), new Vector3(1.42f, 0.04f, 0.04f), metalGrey, false);
+        Kit.Box(hood, "Vitre", new Vector3(0f, 2.12f, 0.79f), new Vector3(1.4f, 0.4f, 0.02f), glass, false);
+        Kit.Box(hood, "Barre vitre", new Vector3(0f, 1.91f, 0.8f), new Vector3(1.42f, 0.04f, 0.04f), metalGrey, false);
         Kit.Prim(hood, "Gaine", PrimitiveType.Cylinder, new Vector3(0f, 3.5f, 0.35f), new Vector3(0.32f, 0.8f, 0.32f), metalGrey, false);
         Kit.Label(hood.transform, "HOTTE ASPIRANTE", new Vector3(0f, 2.5f, 0.805f), new Vector2(1.2f, 0.15f), new Color(0.1f, 0.2f, 0.4f), 0.12f);
         Kit.Box(hood, "Néon", new Vector3(0f, 2.24f, 0.4f), new Vector3(1.2f, 0.02f, 0.06f), lampMat, false);
@@ -346,7 +347,7 @@ public static partial class SimulationBuilder
         // Protocole affiché au fond de la hotte
         Kit.Label(hood.transform,
             "PROTOCOLE - NEUTRALISATION\n1. Ventilation EN MARCHE\n2. Verser l'acide HCl\n3. Verser la soude NaOH\n\nINTERDIT : eau de Javel + acide ou ammoniaque\n(dégagement de gaz toxique)",
-            new Vector3(0f, 1.62f, 0.065f), new Vector2(1.25f, 0.6f), new Color(0.1f, 0.1f, 0.15f), 0.06f);
+            new Vector3(0f, 1.5f, 0.065f), new Vector2(1.25f, 0.62f), new Color(0.1f, 0.1f, 0.15f), 0.06f);
 
         // Bécher en verre et son liquide
         Kit.Prim(hood, "Bécher", PrimitiveType.Cylinder, new Vector3(0f, 1.05f, 0.45f), new Vector3(0.18f, 0.11f, 0.18f), glass, false);
@@ -549,7 +550,8 @@ public static partial class SimulationBuilder
             string id = new SerializedObject(item).FindProperty("equipmentId").stringValue.Trim().ToLowerInvariant();
             if (!ppeSpots.TryGetValue(id, out Vector3 spot)) continue;
             Bounds b = Kit.Bounds(item.gameObject);
-            float bottomOffset = item.transform.position.y - b.min.y;
+            // Les lunettes ont leur pivot sous le modèle : on les pose directement
+            float bottomOffset = id == "lunettes" ? 0.01f : item.transform.position.y - b.min.y;
             item.transform.position = new Vector3(spot.x, spot.y + bottomOffset, spot.z);
             report.Add("EPI " + id + " -> vestiaire");
         }
@@ -564,7 +566,8 @@ public static partial class SimulationBuilder
         GameObject point = Kit.Group(parent, "Point de rassemblement", AssemblyPosition);
         point.AddComponent<AssemblyPoint>();
         point.AddComponent<BlackoutImmune>();
-        GameObject disc = Kit.Prim(point, "Zone", PrimitiveType.Cylinder, new Vector3(0f, 0.01f, 0f), new Vector3(4f, 0.005f, 4f), signGreen, false);
+        GameObject disc = Kit.Prim(point, "Zone", PrimitiveType.Cylinder, new Vector3(0f, 0.01f, 0f), new Vector3(4f, 0.005f, 4f),
+            Kit.Mat("Zone_Rassemblement", new Color(0.1f, 0.55f, 0.25f), 0.2f, 0f, new Color(0.02f, 0.15f, 0.05f)), false);
         disc.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
         GameObject post = Kit.Group(point.transform, "Panneau", AssemblyPosition + new Vector3(0f, 0f, 2.3f), 90f);
@@ -825,6 +828,11 @@ public static partial class SimulationBuilder
         HudFollower follower = go.GetComponent<HudFollower>();
         if (follower == null) follower = go.AddComponent<HudFollower>();
         follower.enabled = false;
+        var fso = new SerializedObject(follower);
+        fso.FindProperty("distance").floatValue = 1.0f;
+        fso.FindProperty("heightOffset").floatValue = -0.1f;
+        fso.FindProperty("worldScale").floatValue = 0.07f;
+        fso.ApplyModifiedPropertiesWithoutUndo();
         VRHoverPrompts hover = go.GetComponent<VRHoverPrompts>();
         if (hover == null) hover = go.AddComponent<VRHoverPrompts>();
         Kit.Set(hover, "promptUI", go.GetComponent<InteractionPromptUI>());
@@ -840,6 +848,22 @@ public static partial class SimulationBuilder
     // =====================================================================
     // Outils
     // =====================================================================
+
+    // Les meubles du labo qui sont devant la nouvelle porte sont décalés de 1,75 m
+    private static void ClearLabDoorway()
+    {
+        var doorway = new Bounds(new Vector3(0f, 1.1f, 0.8f), new Vector3(1.6f, 2.0f, 1.4f));
+        foreach (GameObject go in Kit.All<GameObject>())
+        {
+            if (go.transform.parent != null || !go.activeInHierarchy || !go.scene.IsValid()) continue;
+            if (go.name.StartsWith("wall") || go.name.StartsWith("floor") || go.name.StartsWith("roof") || go.name == RootName) continue;
+            Bounds b = Kit.Bounds(go);
+            if (b.size.magnitude < 0.01f || b.size.x > 5f || b.size.z > 5f) continue;
+            if (!b.Intersects(doorway)) continue;
+            go.transform.position += new Vector3(-1.75f, 0f, 0f);
+            report.Add("Meuble décalé de la porte du labo : " + go.name);
+        }
+    }
 
     private static List<RaycastHit> Walls(Vector3 floor)
     {

@@ -122,7 +122,7 @@ public static partial class SimulationBuilder
         Kit.Sign(building.transform, "Panneau vestiaire", LockersDoorPos + up + new Vector3(0f, 0f, 0.15f), Vector3.forward, new Vector2(1.1f, 0.25f), "VESTIAIRE", signBlue, Color.white, 0.14f);
         Kit.Sign(building.transform, "Panneau réserve", StorageDoorPos + up + new Vector3(0f, 0f, 0.15f), Vector3.forward, new Vector2(1.5f, 0.3f), "RÉSERVE\nPRODUITS CHIMIQUES", signBlue, Color.white, 0.12f);
         Kit.Sign(building.transform, "Panneau local technique", TechnicalDoorPos + up + new Vector3(0f, 0f, 0.15f), Vector3.forward, new Vector2(1.4f, 0.3f), "LOCAL TECHNIQUE\nDANGER ÉLECTRIQUE", signYellow, Color.black, 0.12f);
-        Kit.Sign(building.transform, "Panneau accueil", EntranceDoorPos + up + new Vector3(0.15f, 0f, 0f), Vector3.right, new Vector2(1.4f, 0.3f), "ZONE SÉCURISÉE\nBADGE OBLIGATOIRE", signRed, Color.white, 0.12f);
+        Kit.Sign(building.transform, "Panneau accueil", EntranceDoorPos + up + new Vector3(0.15f, 0.45f, 0f), Vector3.right, new Vector2(1.4f, 0.3f), "ZONE SÉCURISÉE\nBADGE OBLIGATOIRE", signRed, Color.white, 0.12f);
         HazardDiamond(building.transform, StorageDoorPos + new Vector3(1.05f, 1.6f, 0.14f), Vector3.forward, "TOXIQUE");
         HazardDiamond(building.transform, StorageDoorPos + new Vector3(-1.05f, 1.6f, 0.14f), Vector3.forward, "CORROSIF");
         HazardDiamond(building.transform, TechnicalDoorPos + new Vector3(1.05f, 1.6f, 0.14f), Vector3.forward, "HAUTE\nTENSION");
@@ -345,7 +345,7 @@ public static partial class SimulationBuilder
         // Patère murale pour la blouse
         Kit.Box(room, "Patère", new Vector3(5.32f, 1.7f, -5.0f), new Vector3(0.05f, 0.05f, 0.6f), metalGrey, false);
 
-        ppeSpots["lunettes"] = new Vector3(2.4f, FloorTop + 0.5f, -5.4f);
+        ppeSpots["lunettes"] = new Vector3(2.7f, FloorTop + 0.5f, -5.4f);
         ppeSpots["gants"] = new Vector3(3.6f, FloorTop + 0.5f, -5.4f);
         ppeSpots["blouse"] = new Vector3(5.1f, 1.2f, -5.0f);
 
@@ -424,7 +424,7 @@ public static partial class SimulationBuilder
         Kit.Prim(unit, "Gaine", PrimitiveType.Cylinder, new Vector3(0.6f, 2.9f, 0f), new Vector3(0.45f, 1.3f, 0.45f), metalGrey, false);
         Kit.Label(unit.transform, "CENTRALE DE TRAITEMENT D'AIR", new Vector3(0f, 1.45f, 0.505f), new Vector2(1.6f, 0.15f), Color.black, 0.08f);
         GameObject fan = Kit.Group(unit.transform, "Ventilateur", unit.transform.position + new Vector3(-0.35f, 0.75f, 0.52f), 0f);
-        fan.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        fan.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
         FanVisual(fan, 0.9f);
 
         // Tuyaux le long du mur

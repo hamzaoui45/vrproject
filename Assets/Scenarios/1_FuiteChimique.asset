@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b1c7c2ba3cc271b4ba891377fdb5a69b, type: 3}
+  m_Name: 1_FuiteChimique
+  m_EditorClassIdentifier: Assembly-CSharp::ScenarioDefinition
+  title: Fuite chimique
+  briefing: "Un produit toxique s'est renvers\xE9. Prot\xE9gez-vous avant d'approcher, donnez l'alerte, secourez la victime, contenez la fuite puis \xE9vacuez."
+  hazard: 1
+  isWorkday: 0
+  timeLimit: 360
+  emergencyNumber: 190
+  steps:
+  - id: lunettes
+    description: Mettre les lunettes de protection
+  - id: gants
+    description: Enfiler les gants
+  - id: blouse
+    description: Mettre la blouse
+  - id: alarme
+    description: "D\xE9clencher l'alarme"
+  - id: secourir
+    description: Secourir le technicien
+  - id: evacuer
+    description: "\xC9vacuer le technicien vers l'ext\xE9rieur"
+  - id: appeler
+    description: "Appeler le service d'urgence adapt\xE9"
+  - id: absorber
+    description: Absorber le produit avec le kit
+  - id: rassemblement
+    description: Rejoindre le point de rassemblement
