@@ -4,10 +4,10 @@ using UnityEngine;
 // devant le casque, et elle suit le regard en douceur (lazy follow).
 public class HudFollower : MonoBehaviour
 {
-    [SerializeField] private float distance = 1.6f;
-    [SerializeField] private float heightOffset = -0.15f;
+    [SerializeField] private float distance = 1.0f;
+    [SerializeField] private float heightOffset = -0.1f;
     [SerializeField] private float followSpeed = 3f;
-    [SerializeField] private float worldScale = 0.0007f;   // 1920 px de large -> environ 1,3 m
+    [SerializeField] private float worldScale = 0.07f;      // le panneau fait 19,2 unités (100 px par unité) -> environ 1,3 m de large
 
 
     private Transform head;
