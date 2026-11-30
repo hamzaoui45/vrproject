@@ -6,6 +6,7 @@ public class FireHazard : MonoBehaviour
 {
     [SerializeField] private ParticleSystem flames;
     [SerializeField] private Light fireLight;
+    [SerializeField] private ParticleSystem smoke;      // fumée noire qui monte au plafond
     [SerializeField] private float igniteDelay = 6f;     // le feu démarre quelques secondes après la fuite
     [SerializeField] private float health = 3f;          // secondes de jet nécessaires pour l'éteindre
     [SerializeField] private string stepId = "eteindre";
@@ -61,7 +62,7 @@ public class FireHazard : MonoBehaviour
         burning = true;
         SetVisible(true);
         if (ScenarioManager.Instance != null)
-            ScenarioManager.Instance.onFeedback.Invoke("Départ de feu ! Prenez l'extincteur");
+            ScenarioManager.Instance.onFeedback.Invoke("Départ de feu ! Restez bas sous la fumée");
     }
 
     // Appelée par l'extincteur tant que le jet touche le feu
@@ -103,5 +104,10 @@ public class FireHazard : MonoBehaviour
             else flames.Stop();
         }
         if (fireLight != null) fireLight.enabled = visible;
+        if (smoke != null)
+        {
+            if (visible) smoke.Play();
+            else smoke.Stop();   // la fumée déjà émise se dissipe doucement
+        }
     }
 }

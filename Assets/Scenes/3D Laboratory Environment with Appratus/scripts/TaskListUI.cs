@@ -8,7 +8,7 @@ public class TaskListUI : MonoBehaviour
 {
     [SerializeField] private VisualTreeAsset taskRowTemplate;   // TaskRow.uxml, dupliqué pour chaque tâche
     [SerializeField] private string barTitle = "TÂCHES TERMINÉES";
-    [SerializeField] private float feedbackDuration = 2f;
+    [SerializeField] private float feedbackDuration = 3f;
     [SerializeField] private ScenarioScore score;              // chronomètre et score (optionnel)
 
     private ScenarioManager sm;
@@ -23,6 +23,7 @@ public class TaskListUI : MonoBehaviour
     private VisualElement result;
     private Label resultTitle;
     private Label resultText;
+    private Label resultLog;
 
     private readonly List<VisualElement> rows = new List<VisualElement>();
     private IVisualElementScheduledItem hideFeedback;
@@ -41,6 +42,7 @@ public class TaskListUI : MonoBehaviour
         result    = root.Q<VisualElement>("result");
         resultTitle = root.Q<Label>("result-title");
         resultText  = root.Q<Label>("result-text");
+        resultLog   = root.Q<Label>("result-log");
 
         // Réactivation : le scénario est déjà connu, on reconstruit l'interface
         if (sm != null) Setup();
@@ -62,12 +64,14 @@ public class TaskListUI : MonoBehaviour
         BuildRows();
         Subscribe();
         Refresh(false);
+        if (!sm.Running) ShowWaiting();
         taskPanel.AddToClassList("visible");   // fondu d'apparition défini dans le USS
     }
 
     private void Subscribe()
     {
         if (subscribed) return;
+        sm.onScenarioStarted.AddListener(OnScenarioStarted);
         sm.onStepCompleted.AddListener(OnStep);
         sm.onFeedback.AddListener(ShowFeedback);
         sm.onScenarioFinished.AddListener(OnFinished);
@@ -78,6 +82,7 @@ public class TaskListUI : MonoBehaviour
     private void Unsubscribe()
     {
         if (!subscribed || sm == null) return;
+        sm.onScenarioStarted.RemoveListener(OnScenarioStarted);
         sm.onStepCompleted.RemoveListener(OnStep);
         sm.onFeedback.RemoveListener(ShowFeedback);
         sm.onScenarioFinished.RemoveListener(OnFinished);
@@ -103,7 +108,11 @@ public class TaskListUI : MonoBehaviour
     private void Update()
     {
         // Chronomètre : temps restant en minutes:secondes
-        if (score != null && timer != null)
+        if (timer != null && sm != null && sm.Current != null && sm.Current.isWorkday)
+        {
+            if (shownSeconds != -2) { shownSeconds = -2; timer.text = "JOURNÉE"; }
+        }
+        else if (score != null && timer != null && sm != null && sm.Running)
         {
             int seconds = Mathf.CeilToInt(score.Remaining);
             if (seconds != shownSeconds)   // on ne change le texte qu'une fois par seconde
@@ -119,6 +128,29 @@ public class TaskListUI : MonoBehaviour
         // La barre se remplit en douceur jusqu'au nombre d'étapes terminées
         if (!Mathf.Approximately(progress.value, targetValue))
             progress.value = Mathf.MoveTowards(progress.value, targetValue, Time.deltaTime * 2f);
+    }
+
+    // Avant le choix de l'urgence : pas de tâches, on invite à choisir sur le panneau
+    private void ShowWaiting()
+    {
+        taskList.Clear();
+        rows.Clear();
+        progress.title = "CHOISISSEZ UNE URGENCE SUR LE PANNEAU";
+        timer.text = "--:--";
+    }
+
+    // Nouvelle urgence : on reconstruit la liste et on remet l'écran de fin à zéro
+    private void OnScenarioStarted()
+    {
+        BuildRows();
+        progress.value = 0f;
+        progress.RemoveFromClassList("finished");
+        result.RemoveFromClassList("visible");
+        result.RemoveFromClassList("failed");
+        timer.RemoveFromClassList("low");
+        shownSeconds = -1;
+        Refresh(false);
+        if (sm.Current != null) ShowFeedback(sm.Current.title);
     }
 
     private void OnStep()
@@ -171,8 +203,10 @@ public class TaskListUI : MonoBehaviour
         feedback.text = msg;
 
         // Erreurs et alertes en rouge (classe .wrong du USS)
-        bool alert = msg.Contains("Mauvaise") || msg.Contains("Fuite") || msg.Contains("Équipez-vous")
-                     || msg.Contains("feu !") || msg.Contains("à terre") || msg.Contains("écoulé");
+        bool alert = msg.Contains("Mauvais") || msg.Contains("Fuite") || msg.Contains("Équipez-vous")
+                     || msg.Contains("feu !") || msg.Contains("à terre") || msg.Contains("écoulé")
+                     || msg.Contains("Danger") || msg.Contains("Étincelle") || msg.Contains("il manque")
+                     || msg.Contains("gaz !") || msg.Contains("Panne") || msg.Contains("yeux !") || msg.Contains("paniqué");
         if (alert) feedback.AddToClassList("wrong");
         else feedback.RemoveFromClassList("wrong");
 
@@ -192,6 +226,19 @@ public class TaskListUI : MonoBehaviour
         resultText.text = "Score : " + score.Score + "/100   Note : " + score.Grade
                         + "\nErreurs : " + score.Mistakes
                         + "   Temps : " + (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00");
+
+        // Débriefing : chaque action, réussie ou non, avec le moment où elle a eu lieu
+        if (resultLog != null)
+        {
+            var lines = new System.Text.StringBuilder();
+            foreach (ScenarioManager.LogEntry entry in sm.History)
+            {
+                int s = Mathf.FloorToInt(entry.time);
+                lines.Append(entry.ok ? "<color=#4dff66>[OK]</color> " : "<color=#ff4d4d>[ERREUR]</color> ");
+                lines.Append((s / 60).ToString("00") + ":" + (s % 60).ToString("00") + "  " + entry.text + "\n");
+            }
+            resultLog.text = lines.ToString();
+        }
 
         if (!score.Success) result.AddToClassList("failed");
         result.AddToClassList("visible");

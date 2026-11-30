@@ -4,9 +4,10 @@ using UnityEngine.AI;
 // Le technicien : il fait sa ronde, salue le joueur, provoque l'accident,
 // puis devient une victime que le joueur doit secourir et évacuer.
 [RequireComponent(typeof(NavMeshAgent))]
-public class NPCRoam : MonoBehaviour, IInteractable
+public class NPCRoam : MonoBehaviour, IInteractable, IEvacuee
 {
-    private enum State { Patrol, Greet, GoToWork, Working, Flee, Dizzy, Collapsed, GettingUp, Evacuate, Safe }
+    private enum State { Patrol, Greet, GoToWork, Working, Flee, Dizzy, Collapsed, GettingUp, Evacuate, Safe,
+                         Blinded, GuidedToEyewash, AtEyewash, Rinsed }
 
     [Header("Ronde (waypoints)")]
     [SerializeField] private Transform[] waypoints;            // points de passage, dans l'ordre
@@ -37,6 +38,10 @@ public class NPCRoam : MonoBehaviour, IInteractable
     [SerializeField] private string helpStepId = "secourir";
     [SerializeField] private string evacuateStepId = "evacuer";
 
+    [Header("Projection dans les yeux")]
+    [SerializeField] private EyewashStation eyewash;
+    [SerializeField] private string guideStepId = "guider";
+
     [Header("Collider quand il est au sol")]
     [SerializeField] private Vector3 lyingCenter = new Vector3(0f, 0.25f, 0f);
     [SerializeField] private float lyingRadius = 0.5f;
@@ -63,22 +68,58 @@ public class NPCRoam : MonoBehaviour, IInteractable
     private float standingHeight;
     private int standingDirection;
 
-    // ---------- IInteractable : le joueur peut l'aider quand il est au sol ----------
-    public string Prompt => state == State.Collapsed ? "E : aider le technicien" : null;
+    // ---------- IInteractable : ce que le joueur peut faire avec lui selon son état ----------
+    public string Prompt
+    {
+        get
+        {
+            switch (state)
+            {
+                case State.Collapsed: return "E : aider le technicien";
+                case State.Blinded:   return "E : guider le technicien vers la douche oculaire";
+                case State.Rinsed:    return "E : accompagner le technicien vers la sortie";
+                default:              return null;
+            }
+        }
+    }
+
+    // ---------- IEvacuee : compté au point de rassemblement ----------
+    public string DisplayName => "le technicien";
+    public bool MustEvacuate => true;
+    public bool IsSafe => state == State.Safe;
+    public bool IsAtEyewash => state == State.AtEyewash;
 
     public void Interact()
     {
-        if (state != State.Collapsed) return;
-
         ScenarioManager sm = ScenarioManager.Instance;
-        if (sm != null && !sm.IsCurrentStep(helpStepId))
-        {
-            sm.onFeedback.Invoke("Équipez-vous et donnez l'alerte avant de secourir le technicien !");
-            return;
-        }
-        if (sm != null) sm.TryCompleteStep(helpStepId);
 
-        StartGettingUp();
+        switch (state)
+        {
+            case State.Collapsed:
+                if (sm != null && !sm.IsCurrentStep(helpStepId))
+                {
+                    sm.onFeedback.Invoke("Équipez-vous et donnez l'alerte avant de secourir le technicien !");
+                    return;
+                }
+                if (sm != null) sm.TryCompleteStep(helpStepId);
+                StartGettingUp();
+                break;
+
+            case State.Blinded:
+                if (sm != null && !sm.TryCompleteStep(guideStepId)) return;
+                GuideToEyewash();
+                break;
+
+            case State.Rinsed:
+                if (sm != null && !sm.IsCurrentStep(evacuateStepId))
+                {
+                    sm.onFeedback.Invoke("Appelez d'abord les secours");
+                    return;
+                }
+                if (npcAnimator != null) npcAnimator.SetInjured(true);
+                GoToExit(walkSpeed * injuredSpeedMultiplier);
+                break;
+        }
     }
 
     private void Awake()
@@ -134,7 +175,8 @@ public class NPCRoam : MonoBehaviour, IInteractable
             case State.Dizzy:     UpdateDizzy();     break;
             case State.GettingUp: UpdateGettingUp(); break;
             case State.Evacuate:  UpdateEvacuate();  break;
-            // Collapsed et Safe : il ne fait rien, il attend
+            case State.GuidedToEyewash: UpdateGuided(); break;
+            // Collapsed, Safe, Blinded, AtEyewash, Rinsed : il attend le joueur
         }
     }
 
@@ -292,8 +334,7 @@ public class NPCRoam : MonoBehaviour, IInteractable
     // ---------- Réaction à la fuite (appelée par ToxicPuddle) ----------
     public void ReactToLeak(Vector3 leakPosition)
     {
-        if (state == State.Collapsed || state == State.GettingUp ||
-            state == State.Evacuate || state == State.Safe) return;
+        if (!CanReact()) return;
 
         // Trop près de la flaque : il respire les vapeurs -> victime
         bool tooClose = Vector3.Distance(transform.position, leakPosition) < exposureRadius;
@@ -311,6 +352,7 @@ public class NPCRoam : MonoBehaviour, IInteractable
     // Fuite : direction opposée à la menace, point valide sur le NavMesh
     public void FleeFrom(Vector3 threat)
     {
+        if (!CanReact()) return;
         FleeFrom(threat, fleeDistance);
     }
 
@@ -414,12 +456,7 @@ public class NPCRoam : MonoBehaviour, IInteractable
         SetLying(false);
         if (npcAnimator != null) npcAnimator.SetInjured(true);   // marche blessée
 
-        agent.speed = walkSpeed * injuredSpeedMultiplier;
-        if (exitPoint != null && NavMesh.SamplePosition(exitPoint.position, out NavMeshHit hit, 3f, NavMesh.AllAreas))
-            agent.SetDestination(hit.position);
-
-        timer = 0f;
-        state = State.Evacuate;
+        GoToExit(walkSpeed * injuredSpeedMultiplier);
 
         if (ScenarioManager.Instance != null)
             ScenarioManager.Instance.onFeedback.Invoke("Le technicien se dirige vers la sortie");
@@ -430,7 +467,7 @@ public class NPCRoam : MonoBehaviour, IInteractable
         timer += Time.deltaTime;
 
         // Arrivé à la sortie (ou bloqué trop longtemps) : il est en sécurité
-        if (!HasArrived() && timer < 30f) return;
+        if (!HasArrived() && timer < 60f) return;
 
         agent.ResetPath();
         agent.speed = walkSpeed;
@@ -439,5 +476,83 @@ public class NPCRoam : MonoBehaviour, IInteractable
 
         ScenarioManager sm = ScenarioManager.Instance;
         if (sm != null && sm.IsCurrentStep(evacuateStepId)) sm.TryCompleteStep(evacuateStepId);
+    }
+
+    // ---------- Évacuation calme (fuite de gaz, panne) ----------
+    public void EvacuateNow()
+    {
+        if (!CanReact()) return;
+        GoToExit(walkSpeed);
+        if (ScenarioManager.Instance != null)
+            ScenarioManager.Instance.onFeedback.Invoke("Le technicien évacue le labo");
+    }
+
+    private void GoToExit(float speed)
+    {
+        workTarget = null;
+        agent.speed = speed;
+        if (exitPoint != null && NavMesh.SamplePosition(exitPoint.position, out NavMeshHit hit, 3f, NavMesh.AllAreas))
+            agent.SetDestination(hit.position);
+        timer = 0f;
+        state = State.Evacuate;
+    }
+
+    // Peut-il encore réagir à un danger ? (pas s'il est déjà victime ou évacué)
+    private bool CanReact()
+    {
+        return state == State.Patrol || state == State.Greet || state == State.GoToWork ||
+               state == State.Working || state == State.Flee;
+    }
+
+    // ---------- Projection de produit dans les yeux ----------
+    public void SufferEyeSplash()
+    {
+        if (!CanReact()) return;
+
+        agent.ResetPath();
+        workTarget = null;
+        if (npcAnimator != null) npcAnimator.PlayDizzy();
+        state = State.Blinded;
+
+        if (ScenarioManager.Instance != null)
+            ScenarioManager.Instance.onFeedback.Invoke("Le technicien a reçu du produit dans les yeux !");
+    }
+
+    private void GuideToEyewash()
+    {
+        if (npcAnimator != null) npcAnimator.SetInjured(true);
+        agent.speed = walkSpeed * injuredSpeedMultiplier;
+
+        Vector3 target = eyewash != null && eyewash.StandPoint != null ? eyewash.StandPoint.position : transform.position;
+        if (NavMesh.SamplePosition(target, out NavMeshHit hit, 2f, NavMesh.AllAreas))
+            agent.SetDestination(hit.position);
+
+        timer = 0f;
+        state = State.GuidedToEyewash;
+    }
+
+    private void UpdateGuided()
+    {
+        timer += Time.deltaTime;
+        if (!HasArrived() && timer < 25f) return;
+
+        agent.ResetPath();
+        if (npcAnimator != null) npcAnimator.SetInjured(false);
+        if (eyewash != null)
+        {
+            Vector3 look = eyewash.transform.position - transform.position;
+            look.y = 0f;
+            if (look.sqrMagnitude > 0.001f) transform.rotation = Quaternion.LookRotation(look);
+        }
+        state = State.AtEyewash;
+
+        if (ScenarioManager.Instance != null)
+            ScenarioManager.Instance.onFeedback.Invoke("Activez la douche oculaire");
+    }
+
+    // Appelée par la douche oculaire à la fin du rinçage
+    public void FinishRinse()
+    {
+        if (state == State.AtEyewash) state = State.Rinsed;
     }
 }

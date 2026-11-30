@@ -23,6 +23,11 @@ public class InteractionPromptUI : MonoBehaviour
         if (interactor != null) interactor.PromptChanged -= ShowPrompt;
     }
 
+    public void Show(string text)
+    {
+        ShowPrompt(text);
+    }
+
     private void ShowPrompt(string text)
     {
         bool visible = !string.IsNullOrEmpty(text);

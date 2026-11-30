@@ -10,7 +10,6 @@ public class ToxicPuddle : MonoBehaviour
     [SerializeField] private float startSize = 0.2f;
     [SerializeField] private float maxSize = 2.5f;
     [SerializeField] private float spreadSpeed = 0.4f;      // mètres par seconde
-    [SerializeField] private int requiredEquipment = 3;     // lunettes + gants + blouse
     [SerializeField] private NavMeshObstacle obstacle;      // ajouté dans l'Inspector, Carve coché
 
     private BoxCollider zone;
@@ -66,10 +65,11 @@ public class ToxicPuddle : MonoBehaviour
         ScenarioManager sm = ScenarioManager.Instance;
         if (sm == null) return;
 
-        if (sm.CompletedSteps < requiredEquipment)
+        bool protectedPlayer = !sm.HasStep("lunettes") ||
+                               (sm.IsDone("lunettes") && sm.IsDone("gants") && sm.IsDone("blouse"));
+        if (!protectedPlayer)
         {
-            sm.onFeedback.Invoke("Zone contaminée ! Équipez-vous d'abord");
-            sm.onWrongAction.Invoke();   // compte comme une erreur
+            sm.ReportMistake("Zone contaminée ! Équipez-vous d'abord");   // compte comme une erreur
         }
         else
             sm.onFeedback.Invoke("Zone contaminée : vous êtes protégé");

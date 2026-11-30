@@ -57,6 +57,7 @@ public class AlarmButton : MonoBehaviour, IInteractable
         ringing = true;
         if (alarmLight != null) alarmLight.gameObject.SetActive(true);
         audioSource.Play();
+        SlidingDoor.ReleaseAll();   // l'alarme déverrouille toutes les portes pour l'évacuation
         onPressed.Invoke();
 
         // Si c'est le bon moment du scénario, l'étape est validée tout de suite
