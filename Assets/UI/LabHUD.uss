@@ -146,9 +146,9 @@
 /* ---------- Écran de fin (score et note) ---------- */
 .result {
     position: absolute;
-    left: 30%;
-    right: 30%;
-    top: 30%;
+    left: 22%;
+    right: 22%;
+    top: 12%;
     padding: 30px;
     background-color: rgba(20, 20, 20, 0.92);
     border-width: 4px;
@@ -181,4 +181,14 @@
     color: rgb(255, 255, 255);
     -unity-text-align: middle-center;
     white-space: normal;
+}
+
+/* ---------- Débriefing (liste des actions à la fin) ---------- */
+.result-log {
+    margin-top: 16px;
+    font-size: 18px;
+    color: rgb(230, 230, 230);
+    -unity-text-align: upper-left;
+    white-space: normal;
+    max-width: 900px;
 }

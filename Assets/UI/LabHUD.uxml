@@ -11,6 +11,7 @@
         <ui:VisualElement name="result" class="result" picking-mode="Ignore">
             <ui:Label name="result-title" class="result-title" text="MISSION RÉUSSIE" picking-mode="Ignore" />
             <ui:Label name="result-text" class="result-text" text="" picking-mode="Ignore" />
+            <ui:Label name="result-log" class="result-log" text="" enable-rich-text="true" picking-mode="Ignore" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>
