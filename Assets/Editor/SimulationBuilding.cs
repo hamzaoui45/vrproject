@@ -289,15 +289,35 @@ public static partial class SimulationBuilder
         Kit.Prefab("chair", hall.transform, new Vector3(8.6f, FloorTop, -5.0f), 180f, Vector3.one * 0.85f);
         float deskTop = desk != null ? Kit.Bounds(desk).max.y : 1.07f;
 
-        // Badge posé sur le comptoir
-        badgeObject = Kit.Group(hall.transform, "Badge", new Vector3(8.2f, deskTop + 0.01f, -5.8f), 0f);
-        Kit.Box(badgeObject, "Carte", new Vector3(0f, 0.002f, 0f), new Vector3(0.086f, 0.004f, 0.054f), white, false);
-        Kit.AddBoxCollider(badgeObject, new Vector3(0f, 0.015f, 0f), new Vector3(0.13f, 0.03f, 0.09f));
-        Kit.Box(badgeObject, "Bande", new Vector3(0f, 0.0025f, 0.017f), new Vector3(0.086f, 0.001f, 0.015f), signBlue, false);
-        Kit.Box(badgeObject, "Photo", new Vector3(-0.025f, 0.0025f, -0.008f), new Vector3(0.022f, 0.001f, 0.026f), metalGrey, false);
-        GameObject lanyard = Kit.Box(badgeObject, "Cordon", new Vector3(0.06f, 0.001f, 0f), new Vector3(0.05f, 0.002f, 0.012f), signRed, false);
+        // Présentoir à badges sur le mur, juste à côté de la porte sécurisée (bien visible)
+        GameObject station = Kit.Group(hall.transform, "Présentoir à badges", new Vector3(5.63f, FloorTop + 1.3f, -5.0f), 90f);
+        Kit.Box(station, "Plaque", new Vector3(0f, 0f, 0.01f), new Vector3(0.45f, 0.55f, 0.02f), signBlue, false);
+        Kit.Label(station.transform, "RETRAIT\nDES BADGES", new Vector3(0f, 0.19f, 0.022f), new Vector2(0.4f, 0.13f), Color.white, 0.06f);
+        Kit.Box(station, "Tablette", new Vector3(0f, -0.08f, 0.07f), new Vector3(0.36f, 0.02f, 0.12f), metalGrey, true);
+
+        // Cadre lumineux jaune autour du badge (disparaît quand on le prend)
+        GameObject highlight = new GameObject("Repère lumineux");
+        highlight.transform.SetParent(station.transform, false);
+        Material glow = Kit.Mat("Repere_Badge", new Color(1f, 0.85f, 0.1f), 0.3f, 0f, new Color(2.5f, 2f, 0.2f));
+        Kit.Box(highlight, "Haut", new Vector3(0f, 0.09f, 0.022f), new Vector3(0.3f, 0.015f, 0.005f), glow, false);
+        Kit.Box(highlight, "Bas", new Vector3(0f, -0.065f, 0.022f), new Vector3(0.3f, 0.015f, 0.005f), glow, false);
+        Kit.Box(highlight, "Gauche", new Vector3(-0.145f, 0.012f, 0.022f), new Vector3(0.015f, 0.17f, 0.005f), glow, false);
+        Kit.Box(highlight, "Droite", new Vector3(0.145f, 0.012f, 0.022f), new Vector3(0.015f, 0.17f, 0.005f), glow, false);
+        Kit.PointLight(highlight, new Vector3(0f, 0f, 0.25f), new Color(1f, 0.85f, 0.4f), 1.2f, 1.5f);
+        Kit.Label(highlight.transform, "VOTRE BADGE", new Vector3(0f, -0.2f, 0.022f), new Vector2(0.4f, 0.06f), new Color(1f, 0.9f, 0.3f), 0.05f);
+
+        // Le badge, posé debout sur la tablette, face à la pièce (plus grand qu'un vrai pour être bien visible)
+        badgeObject = Kit.Group(station.transform, "Badge", station.transform.TransformPoint(new Vector3(0f, 0.012f, 0.06f)), 0f);
+        badgeObject.transform.localRotation = Quaternion.Euler(80f, 0f, 0f);
+        Kit.Box(badgeObject, "Carte", new Vector3(0f, 0.002f, 0f), new Vector3(0.13f, 0.005f, 0.08f), white, false);
+        Kit.Box(badgeObject, "Bande", new Vector3(0f, 0.0035f, 0.025f), new Vector3(0.13f, 0.002f, 0.022f), signBlue, false);
+        Kit.Box(badgeObject, "Photo", new Vector3(-0.038f, 0.0035f, -0.012f), new Vector3(0.033f, 0.002f, 0.04f), metalGrey, false);
+        Kit.Box(badgeObject, "Cordon", new Vector3(0f, 0.002f, 0.06f), new Vector3(0.02f, 0.003f, 0.04f), signRed, false);
+        Kit.AddBoxCollider(badgeObject, new Vector3(0f, 0.01f, 0f), new Vector3(0.16f, 0.04f, 0.11f));
         var card = badgeObject.AddComponent<BadgeCard>();
+        Kit.Set(card, "highlight", highlight);
         Kit.Grab(badgeObject, card.Take, 0.05f);
+        badgeObject.GetComponent<Rigidbody>().isKinematic = true;   // il ne tombe pas avant d'être pris
 
         // Plantes et bancs d'attente
         Plant(hall.transform, new Vector3(10.0f, FloorTop, -0.6f));

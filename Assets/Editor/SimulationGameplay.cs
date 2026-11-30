@@ -166,9 +166,9 @@ public static partial class SimulationBuilder
     private static ScenarioDefinition CreateWorkday()
     {
         return Scenario("0_JourneeDeTravail", "Journée de travail", ScenarioDefinition.Hazard.None, 900f, "198",
-            "Vous commencez votre journée au laboratoire de chimie. Suivez la liste des tâches. Restez vigilant : un incident peut arriver à tout moment.",
+            "Vous commencez votre journée au laboratoire de chimie. Votre badge est sur le présentoir lumineux à côté de la porte sécurisée. Suivez la liste des tâches et restez vigilant : un incident peut arriver à tout moment.",
             true,
-            ("badge_entree", "Accueil : prendre votre badge et badger"),
+            ("badge_entree", "Accueil : prendre votre badge (présentoir jaune) et badger"),
             ("lunettes", "Vestiaire : mettre les lunettes"),
             ("gants", "Vestiaire : enfiler les gants"),
             ("blouse", "Vestiaire : mettre la blouse"),

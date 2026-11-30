@@ -7,7 +7,7 @@ public static class CaptureViews
 {
     private static readonly (string name, Vector3 pos, Vector3 look)[] views =
     {
-        ("01_accueil", new Vector3(10.2f, 1.65f, -1.0f), new Vector3(6.5f, 1.1f, -4.0f)),
+        ("01_accueil", new Vector3(9.3f, 1.6f, -3.2f), new Vector3(5.5f, 1.3f, -4.2f)),
         ("02_couloir", new Vector3(5.0f, 1.65f, -1.5f), new Vector3(-11f, 1.2f, -1.5f)),
         ("03_vestiaire", new Vector3(3.0f, 1.65f, -3.4f), new Vector3(3.0f, 0.9f, -8f)),
         ("04_reserve", new Vector3(-0.3f, 1.65f, -3.5f), new Vector3(-3.0f, 1.0f, -8f)),

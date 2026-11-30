@@ -6,6 +6,8 @@ public class BadgeCard : MonoBehaviour, IInteractable
 {
     public static bool PlayerHasBadge { get; private set; }
 
+    [SerializeField] private GameObject highlight;   // cadre lumineux qui aide à trouver le badge
+
     public string Prompt => "E : prendre votre badge";
 
     private void Awake()
@@ -23,6 +25,7 @@ public class BadgeCard : MonoBehaviour, IInteractable
     // VR : branchée sur selectEntered du XR Grab Interactable
     public void Take()
     {
+        if (highlight != null) highlight.SetActive(false);
         if (PlayerHasBadge) return;
         PlayerHasBadge = true;
         ScenarioManager.Instance?.onFeedback.Invoke("Badge récupéré : passez-le devant le lecteur");
