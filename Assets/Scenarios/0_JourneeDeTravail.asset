@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: 0_JourneeDeTravail
   m_EditorClassIdentifier: Assembly-CSharp::ScenarioDefinition
   title: "Journ\xE9e de travail"
-  briefing: "Vous commencez votre journ\xE9e au laboratoire de chimie. Suivez la liste des t\xE2ches. Restez vigilant : un incident peut arriver \xE0 tout moment."
+  briefing: "Vous commencez votre journ\xE9e au laboratoire de chimie. Votre badge est sur le pr\xE9sentoir lumineux \xE0 c\xF4t\xE9 de la porte s\xE9curis\xE9e. Suivez la liste des t\xE2ches et restez vigilant : un incident peut arriver \xE0 tout moment."
   hazard: 0
   isWorkday: 1
   timeLimit: 900
   emergencyNumber: 198
   steps:
   - id: badge_entree
-    description: 'Accueil : prendre votre badge et badger'
+    description: "Accueil : prendre votre badge (pr\xE9sentoir jaune) et badger"
   - id: lunettes
     description: 'Vestiaire : mettre les lunettes'
   - id: gants
