@@ -136,6 +136,7 @@ public static partial class SimulationBuilder
         dso.ApplyModifiedPropertiesWithoutUndo();
 
         SetupVRHud(taskUI, modeSwitcher);
+        TuneMovementAndGrabbing();
 
         // ---------- 11. Manettes VR : sélection = même action que la touche E ----------
         foreach (var b in Kit.All<ScenarioButton>()) Kit.ConnectSelect(b.gameObject, b.Interact);
@@ -843,6 +844,58 @@ public static partial class SimulationBuilder
         mso.FindProperty("hudFollower").objectReferenceValue = follower;
         mso.FindProperty("hoverPrompts").objectReferenceValue = hover;
         mso.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    // =====================================================================
+    // Déplacement plus rapide et prise en main plus fluide
+    // =====================================================================
+
+    private static void TuneMovementAndGrabbing()
+    {
+        foreach (MonoBehaviour b in Kit.All<MonoBehaviour>())
+        {
+            if (b == null) continue;
+            string type = b.GetType().Name;
+            var so = new SerializedObject(b);
+
+            // Simulateur clavier : marche à ~3 m/s (0,2 x 15) au lieu de 1 m/s
+            if (type == "XRInteractionSimulator")
+            {
+                so.FindProperty("m_BodyTranslateMultiplier").floatValue = 15f;
+                so.FindProperty("m_RotateXSensitivity").floatValue = 0.3f;
+                so.FindProperty("m_RotateYSensitivity").floatValue = 0.3f;
+            }
+            // Casque réel : joystick plus rapide
+            else if (type == "ContinuousMoveProvider" || type == "DynamicMoveProvider") so.FindProperty("m_MoveSpeed").floatValue = 3.5f;
+            else if (type == "ContinuousTurnProvider") so.FindProperty("m_TurnSpeed").floatValue = 90f;
+            // Mode clavier / souris
+            else if (type == "PlayerMotor") so.FindProperty("moveSpeed").floatValue = 5.5f;
+            else continue;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            report.Add("Vitesse réglée : " + type);
+        }
+
+        // Objets qu'on saisit : on les prend là où on les vise, ils suivent la main en douceur
+        foreach (XRGrabInteractable grab in Kit.All<XRGrabInteractable>())
+        {
+            grab.movementType = XRBaseInteractable.MovementType.Instantaneous;
+            grab.useDynamicAttach = true;
+            grab.smoothPosition = true;
+            grab.smoothPositionAmount = 12f;
+            grab.smoothRotation = true;
+            grab.smoothRotationAmount = 12f;
+            grab.attachEaseInTime = 0.1f;
+            EditorUtility.SetDirty(grab);
+
+            Rigidbody body = grab.GetComponent<Rigidbody>();
+            if (body != null)
+            {
+                body.interpolation = RigidbodyInterpolation.Interpolate;
+                body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+                EditorUtility.SetDirty(body);
+            }
+        }
+        report.Add("Saisie fluide : " + Kit.All<XRGrabInteractable>().Length + " objets");
     }
 
     // =====================================================================
