@@ -548,14 +548,113 @@ public static partial class SimulationBuilder
     {
         foreach (EquipmentItem item in Kit.All<EquipmentItem>())
         {
+            if (item.transform.IsChildOf(Kit.Find(RootName).transform)) continue;
             string id = new SerializedObject(item).FindProperty("equipmentId").stringValue.Trim().ToLowerInvariant();
-            if (!ppeSpots.TryGetValue(id, out Vector3 spot)) continue;
-            Bounds b = Kit.Bounds(item.gameObject);
-            // Les lunettes ont leur pivot sous le modèle : on les pose directement
-            float bottomOffset = id == "lunettes" ? 0.01f : item.transform.position.y - b.min.y;
-            item.transform.position = new Vector3(spot.x, spot.y + bottomOffset, spot.z);
-            report.Add("EPI " + id + " -> vestiaire");
+
+            if (id == "lunettes" && ppeSpots.TryGetValue(id, out Vector3 spot))
+            {
+                item.transform.position = new Vector3(spot.x, spot.y + 0.01f, spot.z);
+                report.Add("EPI lunettes -> vestiaire");
+            }
+            else if (id == "gants" || id == "blouse")
+            {
+                // Les anciens modèles (gants de boxe, veste) sont remplacés par du vrai matériel de labo
+                item.gameObject.SetActive(false);
+            }
         }
+        Transform room = Kit.Find(RootName).transform;
+        BuildGloveBox(room, new Vector3(3.6f, FloorTop + 0.475f, -5.4f));
+        BuildLabCoat(room, new Vector3(5.36f, FloorTop + 1.9f, -5.0f));
+    }
+
+    // Boîte distributrice de gants nitrile bleus (un gant dépasse de l'ouverture)
+    private static void BuildGloveBox(Transform parent, Vector3 benchTop)
+    {
+        Material card = Kit.Mat("Carton_Blanc", new Color(0.95f, 0.96f, 0.98f), 0.2f);
+        Material nitrile = Kit.Mat("Nitrile_Bleu", new Color(0.25f, 0.45f, 0.9f), 0.45f);
+
+        GameObject box = Kit.Group(parent, "Boîte de gants nitrile", benchTop, 0f);
+        Kit.Box(box, "Carton", new Vector3(0f, 0.065f, 0f), new Vector3(0.25f, 0.13f, 0.12f), card, false);
+        Kit.Box(box, "Bandeau", new Vector3(0f, 0.04f, 0.0605f), new Vector3(0.25f, 0.035f, 0.002f), nitrile, false);
+        Kit.Label(box.transform, "GANTS NITRILE  -  TAILLE M", new Vector3(0f, 0.04f, 0.062f), new Vector2(0.23f, 0.03f), Color.white, 0.02f);
+        Kit.Box(box, "Ouverture", new Vector3(0f, 0.1305f, 0f), new Vector3(0.12f, 0.002f, 0.05f), dark, false);
+
+        // Le gant qui dépasse : paume + 4 doigts + pouce
+        GameObject glove = Kit.Group(box.transform, "Gant", box.transform.TransformPoint(new Vector3(0f, 0.15f, 0f)), 180f);
+        glove.transform.localRotation = Quaternion.Euler(-15f, 0f, 10f);
+        Kit.Prim(glove, "Paume", PrimitiveType.Sphere, new Vector3(0f, 0f, 0f), new Vector3(0.08f, 0.05f, 0.02f), nitrile, false);
+        for (int i = 0; i < 4; i++)
+        {
+            GameObject finger = Kit.Prim(glove, "Doigt", PrimitiveType.Capsule, new Vector3(-0.027f + i * 0.018f, 0.045f + (i == 1 || i == 2 ? 0.006f : 0f), 0f),
+                new Vector3(0.014f, 0.022f, 0.014f), nitrile, false);
+            finger.transform.localRotation = Quaternion.Euler(0f, 0f, (i - 1.5f) * -6f);
+        }
+        GameObject thumb = Kit.Prim(glove, "Pouce", PrimitiveType.Capsule, new Vector3(0.045f, 0.0f, 0f), new Vector3(0.015f, 0.018f, 0.015f), nitrile, false);
+        thumb.transform.localRotation = Quaternion.Euler(0f, 0f, -55f);
+
+        Kit.AddBoxCollider(box, new Vector3(0f, 0.09f, 0f), new Vector3(0.27f, 0.2f, 0.14f));
+        var item = box.AddComponent<EquipmentItem>();
+        var so = new SerializedObject(item);
+        so.FindProperty("equipmentId").stringValue = "gants";
+        so.FindProperty("displayName").stringValue = "des gants nitrile";
+        so.ApplyModifiedPropertiesWithoutUndo();
+        Kit.ConnectSelect(box, item.Interact);
+        report.Add("Gants : boîte de gants nitrile");
+    }
+
+    // Blouse de labo blanche sur un cintre accroché au mur (face à la pièce)
+    private static void BuildLabCoat(Transform parent, Vector3 hookPos)
+    {
+        Material cotton = Kit.Mat("Coton_Blanc", new Color(0.96f, 0.96f, 0.95f), 0.08f);
+        Material seam = Kit.Mat("Couture_Gris", new Color(0.82f, 0.83f, 0.85f), 0.1f);
+
+        GameObject coat = Kit.Group(parent, "Blouse de laboratoire", hookPos, 270f);   // face vers -X (la pièce)
+        // Cintre et crochet
+        Kit.Prim(coat, "Crochet", PrimitiveType.Cylinder, new Vector3(0f, 0.03f, 0.03f), new Vector3(0.012f, 0.035f, 0.012f), metalGrey, false);
+        GameObject hangerL = Kit.Box(coat, "Cintre G", new Vector3(-0.11f, -0.04f, 0.03f), new Vector3(0.24f, 0.015f, 0.015f), wood, false);
+        hangerL.transform.localRotation = Quaternion.Euler(0f, 0f, -18f);
+        GameObject hangerR = Kit.Box(coat, "Cintre D", new Vector3(0.11f, -0.04f, 0.03f), new Vector3(0.24f, 0.015f, 0.015f), wood, false);
+        hangerR.transform.localRotation = Quaternion.Euler(0f, 0f, 18f);
+
+        // Corps de la blouse (épaules inclinées, devant, dos)
+        Kit.Box(coat, "Corps", new Vector3(0f, -0.52f, 0.03f), new Vector3(0.48f, 0.9f, 0.08f), cotton, false);
+        GameObject shoulderL = Kit.Box(coat, "Épaule G", new Vector3(-0.17f, -0.09f, 0.03f), new Vector3(0.2f, 0.07f, 0.08f), cotton, false);
+        shoulderL.transform.localRotation = Quaternion.Euler(0f, 0f, -18f);
+        GameObject shoulderR = Kit.Box(coat, "Épaule D", new Vector3(0.17f, -0.09f, 0.03f), new Vector3(0.2f, 0.07f, 0.08f), cotton, false);
+        shoulderR.transform.localRotation = Quaternion.Euler(0f, 0f, 18f);
+        Kit.Box(coat, "Bas", new Vector3(0f, -1.0f, 0.03f), new Vector3(0.52f, 0.1f, 0.08f), cotton, false);
+
+        // Manches qui pendent le long du corps
+        foreach (float side in new[] { -1f, 1f })
+        {
+            GameObject sleeve = Kit.Prim(coat, "Manche", PrimitiveType.Capsule, new Vector3(side * 0.28f, -0.43f, 0.04f), new Vector3(0.11f, 0.32f, 0.1f), cotton, false);
+            sleeve.transform.localRotation = Quaternion.Euler(0f, 0f, side * 6f);
+            Kit.Prim(coat, "Poignet", PrimitiveType.Cylinder, new Vector3(side * 0.305f, -0.72f, 0.04f), new Vector3(0.1f, 0.015f, 0.09f), seam, false);
+        }
+
+        // Col en V, boutonnière, poche avec stylo et badge nominatif (côté pièce = -Z local)
+        GameObject lapelL = Kit.Box(coat, "Col G", new Vector3(-0.06f, -0.2f, 0.074f), new Vector3(0.05f, 0.24f, 0.01f), seam, false);
+        lapelL.transform.localRotation = Quaternion.Euler(0f, 0f, 20f);
+        GameObject lapelR = Kit.Box(coat, "Col D", new Vector3(0.06f, -0.2f, 0.074f), new Vector3(0.05f, 0.24f, 0.01f), seam, false);
+        lapelR.transform.localRotation = Quaternion.Euler(0f, 0f, -20f);
+        Kit.Box(coat, "Fermeture", new Vector3(0f, -0.62f, 0.074f), new Vector3(0.012f, 0.72f, 0.004f), seam, false);
+        for (int i = 0; i < 4; i++)
+            Kit.Prim(coat, "Bouton", PrimitiveType.Cylinder, new Vector3(0.02f, -0.38f - i * 0.17f, 0.076f), new Vector3(0.018f, 0.003f, 0.018f), seam, false)
+                .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        Kit.Box(coat, "Poche", new Vector3(-0.13f, -0.34f, 0.074f), new Vector3(0.11f, 0.12f, 0.004f), seam, false);
+        Kit.Prim(coat, "Stylo", PrimitiveType.Cylinder, new Vector3(-0.15f, -0.27f, 0.078f), new Vector3(0.008f, 0.05f, 0.008f), Kit.Mat("Stylo_Bleu", new Color(0.1f, 0.2f, 0.7f), 0.5f), false);
+        Kit.Box(coat, "Badge nominatif", new Vector3(0.13f, -0.3f, 0.074f), new Vector3(0.08f, 0.03f, 0.004f), signBlue, false);
+        Kit.Box(coat, "Poche basse G", new Vector3(-0.14f, -0.82f, 0.074f), new Vector3(0.13f, 0.13f, 0.004f), seam, false);
+        Kit.Box(coat, "Poche basse D", new Vector3(0.14f, -0.82f, 0.074f), new Vector3(0.13f, 0.13f, 0.004f), seam, false);
+
+        Kit.AddBoxCollider(coat, new Vector3(0f, -0.52f, 0.02f), new Vector3(0.62f, 1.1f, 0.14f));
+        var item = coat.AddComponent<EquipmentItem>();
+        var so = new SerializedObject(item);
+        so.FindProperty("equipmentId").stringValue = "blouse";
+        so.FindProperty("displayName").stringValue = "la blouse";
+        so.ApplyModifiedPropertiesWithoutUndo();
+        Kit.ConnectSelect(coat, item.Interact);
+        report.Add("Blouse : blouse blanche sur cintre");
     }
 
     // =====================================================================
@@ -879,12 +978,13 @@ public static partial class SimulationBuilder
         foreach (XRGrabInteractable grab in Kit.All<XRGrabInteractable>())
         {
             grab.movementType = XRBaseInteractable.MovementType.Instantaneous;
-            grab.useDynamicAttach = true;
+            grab.useDynamicAttach = false;     // l'objet vient dans la main
             grab.smoothPosition = true;
-            grab.smoothPositionAmount = 12f;
+            grab.smoothPositionAmount = 15f;
             grab.smoothRotation = true;
-            grab.smoothRotationAmount = 12f;
-            grab.attachEaseInTime = 0.1f;
+            grab.smoothRotationAmount = 15f;
+            grab.attachEaseInTime = 0.15f;     // arrive en douceur dans la main
+            grab.throwOnDetach = false;        // en lâchant, l'objet tombe au lieu d'être lancé
             EditorUtility.SetDirty(grab);
 
             Rigidbody body = grab.GetComponent<Rigidbody>();

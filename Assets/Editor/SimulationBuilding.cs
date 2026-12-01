@@ -298,12 +298,12 @@ public static partial class SimulationBuilder
         // Cadre lumineux jaune autour du badge (disparaît quand on le prend)
         GameObject highlight = new GameObject("Repère lumineux");
         highlight.transform.SetParent(station.transform, false);
-        Material glow = Kit.Mat("Repere_Badge", new Color(1f, 0.85f, 0.1f), 0.3f, 0f, new Color(0.9f, 0.7f, 0.08f));
+        Material glow = Kit.Mat("Repere_Badge", new Color(1f, 0.85f, 0.1f), 0.3f, 0f, new Color(0.5f, 0.4f, 0.05f));
         Kit.Box(highlight, "Haut", new Vector3(0f, 0.09f, 0.022f), new Vector3(0.3f, 0.015f, 0.005f), glow, false);
         Kit.Box(highlight, "Bas", new Vector3(0f, -0.065f, 0.022f), new Vector3(0.3f, 0.015f, 0.005f), glow, false);
         Kit.Box(highlight, "Gauche", new Vector3(-0.145f, 0.012f, 0.022f), new Vector3(0.015f, 0.17f, 0.005f), glow, false);
         Kit.Box(highlight, "Droite", new Vector3(0.145f, 0.012f, 0.022f), new Vector3(0.015f, 0.17f, 0.005f), glow, false);
-        Kit.PointLight(highlight, new Vector3(0f, 0f, 0.2f), new Color(1f, 0.85f, 0.4f), 0.3f, 0.8f);
+        Kit.PointLight(highlight, new Vector3(0f, 0f, 0.15f), new Color(1f, 0.85f, 0.4f), 0.12f, 0.5f);
         Kit.Label(highlight.transform, "VOTRE BADGE", new Vector3(0f, -0.2f, 0.022f), new Vector2(0.4f, 0.06f), new Color(1f, 0.9f, 0.3f), 0.05f);
 
         // Le badge, posé debout sur la tablette, face à la pièce (plus grand qu'un vrai pour être bien visible)
@@ -363,7 +363,7 @@ public static partial class SimulationBuilder
         Bench(room.transform, new Vector3(3.0f, FloorTop, -5.4f), 0f);
 
         // Patère murale pour la blouse
-        Kit.Box(room, "Patère", new Vector3(5.32f, 1.7f, -5.0f), new Vector3(0.05f, 0.05f, 0.6f), metalGrey, false);
+        Kit.Box(room, "Patère", new Vector3(5.35f, FloorTop + 1.95f, -5.0f), new Vector3(0.05f, 0.03f, 0.3f), metalGrey, false);
 
         ppeSpots["lunettes"] = new Vector3(2.7f, FloorTop + 0.5f, -5.4f);
         ppeSpots["gants"] = new Vector3(3.6f, FloorTop + 0.5f, -5.4f);
