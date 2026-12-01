@@ -18,6 +18,7 @@ public static class CaptureViews
         ("09_exterieur", new Vector3(-24f, 2.2f, -8f), new Vector3(-12f, 1.2f, -1.5f)),
         ("10_vue_dessus", new Vector3(-1f, 34f, -10f), new Vector3(-1f, 0f, 1f)),
         ("11_tableau_electrique", new Vector3(-9.2f, 1.6f, -5.0f), new Vector3(-10.9f, 1.3f, -5.5f)),
+        ("13_badge_proche", new Vector3(6.6f, 1.5f, -5.0f), new Vector3(5.6f, 1.35f, -5.0f)),
         ("12_hotte_proche", new Vector3(-4.6f, 1.7f, 2.4f), new Vector3(-6.3f, 1.3f, 2.4f)),
     };
 
