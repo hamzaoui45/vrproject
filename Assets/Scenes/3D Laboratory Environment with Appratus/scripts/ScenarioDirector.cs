@@ -26,6 +26,16 @@ public class ScenarioDirector : MonoBehaviour
     [SerializeField] private ElectricalFault electricalFault;
     [SerializeField] private Vector2 incidentDelay = new Vector2(3f, 7f);
 
+    [Header("Incendie : réalisme")]
+    [SerializeField, Range(0f, 1f)] private float electricalFireChance = 0.5f;   // feu électrique (CO2) ou de solvant (poudre)
+    [SerializeField, Range(0f, 1f)] private float blockedExitChance = 0.5f;      // la porte du labo est bloquée par la fumée
+    [SerializeField] private float blockAfter = 15f;
+    [SerializeField] private SlidingDoor mainLabDoor;
+    [SerializeField] private GameObject blockedPath;                              // fumée/flammes devant la porte du labo
+    [SerializeField] private Transform electricalFireSpot;
+
+    public static bool ForceElectrical, ForceBlocked;   // utilisés par les tests automatiques
+
     [Header("Panneau d'accueil")]
     [SerializeField] private GameObject buttons;
     [SerializeField] private TMP_Text boardTitle;
@@ -41,6 +51,7 @@ public class ScenarioDirector : MonoBehaviour
     {
         if (accident != null) accident.enabled = false;
         SetActive(fireObjects, false);
+        if (blockedPath != null) blockedPath.SetActive(false);
     }
 
     private void Start()
@@ -115,11 +126,22 @@ public class ScenarioDirector : MonoBehaviour
         switch (hazard)
         {
             case ScenarioDefinition.Hazard.ChemicalSpill:
-            case ScenarioDefinition.Hazard.Fire:
-                // Le technicien va travailler et renverse l'erlenmeyer (flaque, et feu si activé)
+                // Le technicien va travailler et renverse l'erlenmeyer (flaque)
                 if (accident != null) accident.enabled = true;
                 yield return WaitForPuddle(25f);
                 break;
+
+            case ScenarioDefinition.Hazard.Fire:
+            {
+                // Feu de solvant (extincteur à poudre) ou feu électrique sur un appareil (extincteur CO2)
+                bool electrical = ForceElectrical || Random.value < electricalFireChance;
+                FireHazard.NextClass = electrical ? FireHazard.FireClass.Electrical : FireHazard.FireClass.Solvent;
+                FireHazard.ElectricalSpot = electrical && electricalFireSpot != null ? electricalFireSpot.position : (Vector3?)null;
+                if (accident != null) accident.enabled = true;
+                yield return WaitForPuddle(25f);
+                if (ForceBlocked || Random.value < blockedExitChance) StartCoroutine(BlockMainExit());
+                break;
+            }
 
             case ScenarioDefinition.Hazard.GasLeak:
                 yield return new WaitForSeconds(Random.Range(incidentDelay.x, incidentDelay.y));
@@ -148,6 +170,17 @@ public class ScenarioDirector : MonoBehaviour
         SlidingDoor.ReleaseAll();
         yield return new WaitForSeconds(2f);
         if (colleague != null) colleague.Panic();
+    }
+
+    // La fumée envahit le couloir devant la porte du labo : il faut prendre l'issue de secours du labo
+    private IEnumerator BlockMainExit()
+    {
+        yield return new WaitForSeconds(blockAfter);
+        if (!FireHazard.AnyBurning && FireHazard.FireStartTime > 0f) yield break;   // déjà éteint
+        if (blockedPath != null) blockedPath.SetActive(true);
+        if (mainLabDoor != null) mainLabDoor.Block(true);
+        ScenarioManager.Instance?.onFeedback.Invoke("Porte du labo bloquée par la fumée ! Prenez l'issue de secours du labo (mur ouest)");
+        ScenarioManager.Instance?.Log("Sortie principale bloquée : évacuation par l'issue de secours", true);
     }
 
     private IEnumerator WaitForPuddle(float timeout)

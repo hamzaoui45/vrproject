@@ -60,7 +60,9 @@ public static partial class SimulationBuilder
     // Extincteur : le vrai modèle remplace les formes (le jet et les scripts restent)
     private static void UpgradeExtinguisher(GameObject extinguisher)
     {
-        if (extinguisher == null || extinguisher.transform.Find("Modèle") != null) return;
+        if (extinguisher == null) return;
+        Transform existing = extinguisher.transform.Find("Modèle");
+        if (existing != null) { AlignExtinguisherModel(extinguisher, existing); return; }
         bool wasActive = extinguisher.activeSelf;
         extinguisher.SetActive(true);
         Bounds old = Kit.Bounds(extinguisher);
@@ -77,6 +79,25 @@ public static partial class SimulationBuilder
                     if (r != null) r.enabled = false;   // les anciennes formes deviennent invisibles (leur collider reste)
                 }
             report.Add("Extincteur : modèle du pack");
+        }
+        extinguisher.SetActive(wasActive);
+    }
+
+    // Le modèle visible doit être exactement là où se trouve le collider qu'on saisit
+    private static void AlignExtinguisherModel(GameObject extinguisher, Transform model)
+    {
+        bool wasActive = extinguisher.activeSelf;
+        extinguisher.SetActive(true);
+        Collider body = null;
+        foreach (Collider c in extinguisher.GetComponentsInChildren<Collider>())
+            if (!c.isTrigger && !c.transform.IsChildOf(model)) { body = c; break; }
+        if (body != null)
+        {
+            Physics.SyncTransforms();
+            Bounds bb = body.bounds;
+            Bounds mb = Kit.Bounds(model.gameObject);
+            model.position += new Vector3(bb.center.x - mb.center.x, bb.min.y - mb.min.y, bb.center.z - mb.center.z);
+            report.Add("Extincteur " + extinguisher.name + " : modèle recalé sur le collider (" + bb.center.ToString("F2") + ")");
         }
         extinguisher.SetActive(wasActive);
     }

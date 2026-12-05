@@ -21,6 +21,10 @@ public static class CaptureViews
         ("13_badge_proche", new Vector3(6.6f, 1.5f, -5.0f), new Vector3(5.6f, 1.35f, -5.0f)),
         ("14_vestiaire_epi", new Vector3(3.0f, 1.6f, -3.6f), new Vector3(4.3f, 0.9f, -5.4f)),
         ("12_hotte_proche", new Vector3(-4.6f, 1.7f, 2.4f), new Vector3(-6.3f, 1.3f, 2.4f)),
+        ("15_issue_secours_labo", new Vector3(-7.6f, 1.6f, 6.0f), new Vector3(-11f, 1.2f, 6.0f)),
+        ("16_extincteurs", new Vector3(1.0f, 1.4f, 5.4f), new Vector3(1.0f, 0.6f, 3.6f)),
+        ("17_douche_oculaire", new Vector3(-4.7f, 1.6f, 3.0f), new Vector3(-6.1f, 1.0f, 3.7f)),
+        ("18_tableau_detail", new Vector3(-9.9f, 1.4f, -5.5f), new Vector3(-10.9f, 1.3f, -5.5f)),
     };
 
     [MenuItem("Tools/VR/Capture Views")]
@@ -36,6 +40,11 @@ public static class CaptureViews
         cam.targetTexture = rt;
         var tex = new Texture2D(1280, 720, TextureFormat.RGB24, false);
 
+        // Les extincteurs sont cachés hors incendie : on les montre pour la photo
+        var hidden = new System.Collections.Generic.List<GameObject>();
+        foreach (var fe in Object.FindObjectsByType<FireExtinguisher>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            if (!fe.gameObject.activeSelf) { fe.gameObject.SetActive(true); hidden.Add(fe.gameObject); }
+
         foreach (var v in views)
         {
             go.transform.position = v.pos;
@@ -46,6 +55,7 @@ public static class CaptureViews
             tex.Apply();
             File.WriteAllBytes("Captures/" + v.name + ".png", tex.EncodeToPNG());
         }
+        foreach (var h in hidden) h.SetActive(false);
         RenderTexture.active = null;
         cam.targetTexture = null;
         Object.DestroyImmediate(rt);

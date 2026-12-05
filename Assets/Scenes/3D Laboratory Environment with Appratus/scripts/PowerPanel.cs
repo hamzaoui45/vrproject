@@ -59,6 +59,9 @@ public class PowerPanel : MonoBehaviour
             case "eclairage":
                 if (buildingLights != null)
                     foreach (Light light in buildingLights) if (light != null) light.enabled = breaker.On;
+                // Éclairage précalculé (lightmaps) : on le retire / remet aussi
+                if (!breaker.On) BakedLighting.Off();
+                else if (fault == null || fault.PowerOn) BakedLighting.On();
                 sm?.onFeedback.Invoke(breaker.On ? "Éclairage allumé" : "Éclairage coupé");
                 break;
         }

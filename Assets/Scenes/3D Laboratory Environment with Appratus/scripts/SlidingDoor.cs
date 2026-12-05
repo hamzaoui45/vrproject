@@ -26,6 +26,25 @@ public class SlidingDoor : MonoBehaviour
     private bool someoneNear;
     private AudioSource sound;
     private NavMeshAgent[] agents;
+    private bool blocked;
+    private NavMeshObstacle obstacle;
+
+    public bool IsBlocked => blocked;
+
+    // Passage bloqué (fumée / feu) : la porte reste fermée et les PNJ passent ailleurs
+    public void Block(bool value)
+    {
+        blocked = value;
+        if (obstacle == null)
+        {
+            obstacle = gameObject.AddComponent<NavMeshObstacle>();
+            obstacle.shape = NavMeshObstacleShape.Box;
+            obstacle.size = new Vector3(2.2f, 2.4f, 1.2f);
+            obstacle.center = new Vector3(0f, 1.2f, 0f);
+            obstacle.carving = true;
+        }
+        obstacle.enabled = value;
+    }
 
     public bool RequiresBadge => requiresBadge;
 
@@ -63,7 +82,7 @@ public class SlidingDoor : MonoBehaviour
             someoneNear = AgentNear() || (!requiresBadge && PlayerNear());
         }
 
-        bool open = emergencyOpen || Time.time < openUntil || someoneNear;
+        bool open = !blocked && (emergencyOpen || Time.time < openUntil || someoneNear);
         if (open && !wasOpen) sound.Play();
         wasOpen = open;
 

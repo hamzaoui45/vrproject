@@ -1,9 +1,15 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
-// Départ de feu provoqué par la fuite. Le joueur doit l'éteindre avec l'extincteur.
+// Départ de feu. Le joueur doit l'éteindre avec le BON extincteur :
+//  - feu électrique (appareil sous tension)  -> extincteur CO2
+//  - autre feu (solvant, papier, plastique)    -> extincteur à poudre
+// Si on attend trop, le feu se propage (nouveaux foyers autour).
 public class FireHazard : MonoBehaviour
 {
+    public enum FireClass { Solvent, Electrical }
+
     [SerializeField] private ParticleSystem flames;
     [SerializeField] private Light fireLight;
     [SerializeField] private ParticleSystem smoke;      // fumée noire qui monte au plafond
@@ -12,10 +18,32 @@ public class FireHazard : MonoBehaviour
     [SerializeField] private string stepId = "eteindre";
     [SerializeField] private float spillOffset = 0.8f;   // distance entre la flaque et le feu
 
+    [Header("Propagation")]
+    [SerializeField] private float spreadInterval = 22f; // un nouveau foyer toutes les 22 s si personne n'éteint
+    [SerializeField] private int maxFires = 4;
+    [SerializeField] private Vector2 spreadDistance = new Vector2(1.2f, 2.2f);
+
+    private static readonly List<FireHazard> all = new List<FireHazard>();
+    public static FireClass CurrentClass { get; set; } = FireClass.Solvent;
+    public static bool AnyBurning { get { foreach (var f in all) if (f != null && f.burning) return true; return false; } }
+    public static int BurningCount { get { int n = 0; foreach (var f in all) if (f != null && f.burning) n++; return n; } }
+    public static float FireStartTime { get; private set; } = -1f;
+    // Choisis par le directeur avant l'accident : type du prochain feu et, si électrique, l'appareil qui brûle
+    public static FireClass NextClass = FireClass.Solvent;
+    public static Vector3? ElectricalSpot;
+
+    // Nouvelle partie : on remet l'état partagé à zéro
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() { all.Clear(); CurrentClass = FireClass.Solvent; FireStartTime = -1f; NextClass = FireClass.Solvent; ElectricalSpot = null; }
+
     private float startHealth;
     private float lightIntensity;
     private bool burning;
     private bool extinguished;
+    private bool isSpread;                 // foyer secondaire
+    private float nextSpread;
+    private float lastSprayed;
+    private float wrongWarned = -10f;
 
     public bool IsBurning => burning;
 
@@ -24,6 +52,7 @@ public class FireHazard : MonoBehaviour
         startHealth = health;
         if (fireLight != null) lightIntensity = fireLight.intensity;
         SetVisible(false);
+        all.Add(this);
     }
 
     private void Start()
@@ -34,11 +63,12 @@ public class FireHazard : MonoBehaviour
 
     private void OnDestroy()
     {
+        all.Remove(this);
         if (ScenarioManager.Instance != null)
             ScenarioManager.Instance.onStepCompleted.RemoveListener(CheckScenarioStep);
     }
 
-    // Branchée dans l'Inspector sur l'événement onBroken de l'erlenmeyer
+    // Branchée dans l'Inspector sur l'événement onBroken de l'erlenmeyer (feu de solvant)
     public void Ignite()
     {
         if (burning || extinguished) return;
@@ -46,30 +76,99 @@ public class FireHazard : MonoBehaviour
 
         // Le feu démarre à côté de la flaque, posé sur le NavMesh (le sol)
         ToxicPuddle puddle = FindAnyObjectByType<ToxicPuddle>();
-        if (puddle != null)
+        if (NextClass == FireClass.Electrical && ElectricalSpot.HasValue)
+        {
+            // Le produit renversé atteint un appareil sous tension : feu électrique à ses pieds
+            Vector3 target = ElectricalSpot.Value;
+            if (NavMesh.SamplePosition(target, out NavMeshHit hit, 2.5f, NavMesh.AllAreas)) target = hit.position;
+            transform.position = target;
+        }
+        else if (puddle != null)
         {
             Vector3 target = puddle.transform.position + Vector3.right * spillOffset;
             if (NavMesh.SamplePosition(target, out NavMeshHit hit, 2f, NavMesh.AllAreas))
                 target = hit.position;
             transform.position = target;
         }
-
+        CurrentClass = NextClass;
         Invoke(nameof(StartFire), igniteDelay);
+    }
+
+    // Feu électrique : un appareil sous tension prend feu (lancé par le directeur)
+    public void IgniteAt(Vector3 position, FireClass fireClass, float delay)
+    {
+        if (burning || extinguished || !isActiveAndEnabled) return;
+        transform.position = position;
+        CurrentClass = fireClass;
+        Invoke(nameof(StartFire), delay);
     }
 
     private void StartFire()
     {
         burning = true;
         SetVisible(true);
-        if (ScenarioManager.Instance != null)
-            ScenarioManager.Instance.onFeedback.Invoke("Départ de feu ! Restez bas sous la fumée");
+        nextSpread = Time.time + spreadInterval;
+        lastSprayed = -100f;
+        if (!isSpread && FireStartTime < 0f) FireStartTime = Time.time;
+        if (!isSpread && ScenarioManager.Instance != null)
+            ScenarioManager.Instance.onFeedback.Invoke(CurrentClass == FireClass.Electrical
+                ? "Feu d'origine électrique ! Extincteur CO2 obligatoire, restez bas"
+                : "Départ de feu de solvant ! Extincteur à poudre, restez bas sous la fumée");
+    }
+
+    private void Update()
+    {
+        if (!burning || isSpread) return;
+        // Pas de propagation pendant qu'on l'arrose avec le bon extincteur
+        if (Time.time - lastSprayed < 1.5f) { nextSpread = Time.time + spreadInterval * 0.5f; return; }
+        if (Time.time < nextSpread) return;
+        nextSpread = Time.time + spreadInterval;
+        if (BurningCount < maxFires) Spread();
+    }
+
+    private void Spread()
+    {
+        for (int i = 0; i < 8; i++)
+        {
+            Vector2 dir = Random.insideUnitCircle.normalized * Random.Range(spreadDistance.x, spreadDistance.y);
+            Vector3 p = transform.position + new Vector3(dir.x, 0f, dir.y);
+            if (!NavMesh.SamplePosition(p, out NavMeshHit hit, 0.8f, NavMesh.AllAreas)) continue;
+            bool tooClose = false;
+            foreach (var f in all) if (f != null && f.burning && Vector3.Distance(f.transform.position, hit.position) < 0.9f) tooClose = true;
+            if (tooClose) continue;
+
+            GameObject clone = Instantiate(gameObject, hit.position, transform.rotation, transform.parent);
+            clone.name = name + " (propagation)";
+            FireHazard child = clone.GetComponent<FireHazard>();
+            child.isSpread = true;
+            child.health = startHealth * 0.8f;
+            child.startHealth = child.health;
+            child.StartFire();
+            ScenarioManager.Instance?.onFeedback.Invoke("Le feu se propage ! (" + BurningCount + " foyers)");
+            return;
+        }
     }
 
     // Appelée par l'extincteur tant que le jet touche le feu
-    public void Spray(float amount)
+    public void Spray(float amount, FireExtinguisher.Agent agent)
     {
         if (!burning) return;
 
+        bool right = CurrentClass == FireClass.Electrical ? agent == FireExtinguisher.Agent.CO2 : agent == FireExtinguisher.Agent.Powder;
+        if (!right)
+        {
+            // Mauvais extincteur : le feu ne recule pas, erreur comptée une fois
+            if (Time.time - wrongWarned > 6f)
+            {
+                wrongWarned = Time.time;
+                ScenarioManager.Instance?.ReportMistake(CurrentClass == FireClass.Electrical
+                    ? "Mauvais extincteur ! Sur un feu électrique, utilisez le CO2"
+                    : "Mauvais extincteur ! Sur ce feu, utilisez l'extincteur à poudre");
+            }
+            return;
+        }
+
+        lastSprayed = Time.time;
         health -= amount;
         float ratio = Mathf.Clamp01(health / startHealth);
         flames.transform.localScale = Vector3.one * Mathf.Lerp(0.3f, 1f, ratio);
@@ -78,21 +177,24 @@ public class FireHazard : MonoBehaviour
         if (health <= 0f) PutOut();
     }
 
+    // Compatibilité (anciens appels sans agent)
+    public void Spray(float amount) => Spray(amount, CurrentClass == FireClass.Electrical ? FireExtinguisher.Agent.CO2 : FireExtinguisher.Agent.Powder);
+
     private void PutOut()
     {
         burning = false;
         extinguished = true;
         SetVisible(false);
         if (ScenarioManager.Instance != null)
-            ScenarioManager.Instance.onFeedback.Invoke("Feu éteint");
-        CheckScenarioStep();
+            ScenarioManager.Instance.onFeedback.Invoke(AnyBurning ? "Foyer éteint, il en reste " + BurningCount : "Feu éteint");
+        foreach (var f in all) if (f != null) f.CheckScenarioStep();
     }
 
-    // L'étape est validée dès que le feu est éteint et que c'est son tour dans le scénario
+    // L'étape est validée quand TOUS les foyers sont éteints et que c'est son tour dans le scénario
     private void CheckScenarioStep()
     {
         ScenarioManager sm = ScenarioManager.Instance;
-        if (extinguished && sm != null && sm.IsCurrentStep(stepId))
+        if (extinguished && !isSpread && !AnyBurning && sm != null && sm.IsCurrentStep(stepId))
             sm.TryCompleteStep(stepId);
     }
 

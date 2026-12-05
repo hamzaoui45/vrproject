@@ -33,6 +33,7 @@ public static class SimulationSelfTest
     [MenuItem("Tools/VR/Self Test/Exercice panne")] public static void Electrical() => Run("electrical");
     [MenuItem("Tools/VR/Self Test/HUD")] public static void Hud() => Run("hud");
     [MenuItem("Tools/VR/Self Test/Mécanismes VR")] public static void Mechanics() => Run("vr");
+    [MenuItem("Tools/VR/Self Test/Incendie réaliste")] public static void Fire() => Run("fire");
 
     private static void Run(string mode)
     {
@@ -74,11 +75,89 @@ public class SelfTestRunner : MonoBehaviour
         else if (mode == "electrical") yield return Electrical(director);
         else if (mode == "hud") yield return Hud(director);
         else if (mode == "vr") yield return Mechanics(director);
+        else if (mode == "fire") yield return Fire(director);
 
         ScreenCapture.CaptureScreenshot("selftest_" + mode + ".png");
         yield return new WaitForSeconds(0.5f);
         Log("FIN DU TEST");
     }
+
+    // Incendie : feu électrique forcé, porte bloquée forcée
+    private IEnumerator Fire(ScenarioDirector director)
+    {
+        ScenarioDirector.ForceElectrical = true;
+        ScenarioDirector.ForceBlocked = true;
+        int index = -1;
+        for (int i = 0; i < director.Scenarios.Count; i++) if (director.Scenarios[i].hazard == ScenarioDefinition.Hazard.Fire) index = i;
+        director.StartDrill(index);
+
+        float t0 = Time.time;
+        while (!FireHazard.AnyBurning && Time.time - t0 < 50f) yield return null;
+        Log("Feu allumé : " + FireHazard.AnyBurning + " | classe " + FireHazard.CurrentClass + " après " + (Time.time - t0).ToString("F0") + " s");
+        FireHazard fire = null;
+        foreach (var f in FindObjectsByType<FireHazard>(FindObjectsSortMode.None)) if (f.IsBurning) fire = f;
+        var device = FindAnyObjectByType<SparkingDevice>();
+        if (fire != null && device != null) Log("Distance feu - appareil : " + Vector3.Distance(Flat(fire.transform.position), Flat(device.transform.position)).ToString("F1") + " m");
+
+        // Voix du collègue
+        yield return new WaitForSeconds(3f);
+        foreach (var v in FindObjectsByType<NPCVoice>(FindObjectsSortMode.None))
+        {
+            var src = v.GetComponentInChildren<AudioSource>();
+            Log("Voix " + v.name + " : " + (src != null && src.clip != null ? "dernier clip " + src.clip.name + (src.isPlaying ? " (en cours)" : "") : "rien joué"));
+        }
+
+        // Mauvais extincteur (poudre sur feu électrique)
+        int before = FindAnyObjectByType<ScenarioScore>() != null ? 0 : 0;
+        if (fire != null) fire.Spray(0.5f, FireExtinguisher.Agent.Powder);
+        Log("Poudre sur feu électrique : feu toujours actif " + fire.IsBurning);
+
+        // Propagation
+        yield return new WaitForSeconds(24f);
+        Log("Foyers après 24 s : " + FireHazard.BurningCount);
+
+        // Porte bloquée + fumée
+        var door = FindAnyObjectByType<ScenarioDirector>();
+        SlidingDoor labDoor = null;
+        foreach (var d in FindObjectsByType<SlidingDoor>(FindObjectsSortMode.None)) if (d.name == "Porte du laboratoire") labDoor = d;
+        Log("Porte du labo bloquée : " + (labDoor != null && labDoor.IsBlocked));
+        var cam = Camera.main;
+        cam.transform.root.position = new Vector3(-3f, cam.transform.root.position.y, 8f);   // le joueur dans le labo
+        yield return new WaitForSeconds(28f);
+        Log("Fumée : niveau " + SmokeLayer.Level.ToString("F2") + " | bas de la couche " + SmokeLayer.Bottom.ToString("F2") + " m | tête " + cam.transform.position.y.ToString("F2") + " m | dans la fumée " + SmokeLayer.PlayerInSmoke + " | brouillard " + RenderSettings.fog);
+        ScreenCapture.CaptureScreenshot("selftest_fire_debout.png");
+        yield return new WaitForSeconds(0.5f);
+        var crouch = FindAnyObjectByType<CrouchControl>();
+        if (crouch != null) crouch.Toggle();
+        yield return new WaitForSeconds(1.5f);
+        Log("Accroupi : tête " + cam.transform.position.y.ToString("F2") + " m | dans la fumée " + SmokeLayer.PlayerInSmoke);
+        ScreenCapture.CaptureScreenshot("selftest_fire_accroupi.png");
+        yield return new WaitForSeconds(0.5f);
+
+        // Chemin d'évacuation des PNJ avec la porte bloquée
+        var agentPath = new UnityEngine.AI.NavMeshPath();
+        if (NavMesh.SamplePosition(new Vector3(-3f, 0f, 8f), out NavMeshHit a, 2f, NavMesh.AllAreas) &&
+            NavMesh.SamplePosition(new Vector3(-18f, 0f, -1.5f), out NavMeshHit b, 3f, NavMesh.AllAreas))
+        {
+            NavMesh.CalculatePath(a.position, b.position, NavMesh.AllAreas, agentPath);
+            float minX = 99f; bool viaExit = false;
+            foreach (var c in agentPath.corners) { if (Mathf.Abs(c.x + 11f) < 1.2f && Mathf.Abs(c.z - SimulationBuilder.LabExitPos.z) < 1.2f) viaExit = true; }
+            Log("Chemin labo -> rassemblement : " + agentPath.status + " | par l'issue de secours du labo : " + viaExit);
+        }
+
+        // Extinction au CO2 de tous les foyers + charge de l'extincteur
+        FireExtinguisher co2 = null;
+        foreach (var e in Resources.FindObjectsOfTypeAll<FireExtinguisher>()) if (e.gameObject.scene.IsValid() && e.Type == FireExtinguisher.Agent.CO2) co2 = e;
+        Log("Extincteur CO2 trouvé : " + (co2 != null) + (co2 != null ? " | charge " + Mathf.RoundToInt(co2.Charge01 * 100) + " %" : ""));
+        foreach (var f in FindObjectsByType<FireHazard>(FindObjectsSortMode.None))
+            for (int k = 0; k < 40 && f.IsBurning; k++) { f.Spray(0.2f, FireExtinguisher.Agent.CO2); yield return null; }
+        Log("Tous les foyers éteints : " + !FireHazard.AnyBurning);
+        yield return new WaitForSeconds(1f);
+        ScenarioDirector.ForceElectrical = false;
+        ScenarioDirector.ForceBlocked = false;
+    }
+
+    private static Vector3 Flat(Vector3 v) { v.y = 0f; return v; }
 
     // Les 4 mécanismes VR demandés : locomotion, téléportation, saisie, sockets
     private IEnumerator Mechanics(ScenarioDirector director)
@@ -217,6 +296,14 @@ public class SelfTestRunner : MonoBehaviour
         Time.timeScale = 1f;
         var fault = FindAnyObjectByType<ElectricalFault>();
         Log("   appareil en panne : " + fault.Faulty);
+        Log("   lightmaps : " + LightmapSettings.lightmaps.Length + " | noir : " + BakedLighting.IsOff);
+        Transform me = Camera.main.transform.root;
+        Vector3 home = me.position;
+        me.position = GameObject.Find("Point de rassemblement").transform.position + new Vector3(3f, 0f, 3f);
+        yield return null; yield return null;
+        ScreenCapture.CaptureScreenshot("selftest_panne_dehors_sans_alarme.png");
+        yield return new WaitForSeconds(0.5f);
+        me.position = home;
         yield return Step("Toucher l'appareil (erreur)", () => FindAnyObjectByType<SparkingDevice>().Interact());
         yield return Step("Prendre la lampe", () => FindAnyObjectByType<Flashlight>().Interact());
         yield return Step("Couper les prises", () => Breaker("prises").Interact());
@@ -228,6 +315,10 @@ public class SelfTestRunner : MonoBehaviour
         Transform player = Camera.main.transform.root;
         player.position = GameObject.Find("Point de rassemblement").transform.position + new Vector3(0.5f, 0f, 0.5f);
         Log("   joueur téléporté au point de rassemblement");
+        yield return null; yield return null;
+        ScreenCapture.CaptureScreenshot("selftest_panne_dehors_alarme.png");
+        Log("   soleil : " + (RenderSettings.sun != null ? RenderSettings.sun.color + " x" + RenderSettings.sun.intensity : "aucun") + " | ambiance " + RenderSettings.ambientMode + " | brouillard " + RenderSettings.fog + " " + RenderSettings.fogColor);
+        yield return new WaitForSeconds(0.5f);
         Time.timeScale = 4f;
         float t = 0f;
         while (sm.CompletedSteps < sm.Steps.Count && t < 45f) { t += Time.unscaledDeltaTime; yield return null; }
@@ -237,7 +328,12 @@ public class SelfTestRunner : MonoBehaviour
         Log("Étapes : " + sm.CompletedSteps + "/" + sm.Steps.Count);
         var score = FindAnyObjectByType<ScenarioScore>();
         Log("Score : " + score.Score + " note " + score.Grade + " erreurs " + score.Mistakes);
-        yield return new WaitForSeconds(1f);
+        yield return new WaitForSeconds(0.5f);
+        var sh = RenderSettings.ambientProbe;
+        Log("   fin : soleil " + (RenderSettings.sun != null ? RenderSettings.sun.color + " x" + RenderSettings.sun.intensity + " actif " + RenderSettings.sun.enabled : "aucun")
+            + " | ambiance SH0 r" + sh[0, 0].ToString("F2") + " g" + sh[1, 0].ToString("F2") + " b" + sh[2, 0].ToString("F2")
+            + " | brouillard " + RenderSettings.fog + " " + RenderSettings.fogColor + " d" + RenderSettings.fogDensity + " | reflet " + RenderSettings.reflectionIntensity);
+        yield return new WaitForSeconds(0.5f);
     }
 
     private IEnumerator Step(string label, System.Action action)
