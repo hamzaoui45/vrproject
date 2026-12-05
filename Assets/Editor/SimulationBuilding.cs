@@ -325,7 +325,7 @@ public static partial class SimulationBuilder
         Kit.Box(badgeObject, "Bande", new Vector3(0f, 0.0035f, 0.025f), new Vector3(0.13f, 0.002f, 0.022f), signBlue, false);
         Kit.Box(badgeObject, "Photo", new Vector3(-0.038f, 0.0035f, -0.012f), new Vector3(0.033f, 0.002f, 0.04f), metalGrey, false);
         Kit.Box(badgeObject, "Cordon", new Vector3(0f, 0.002f, 0.06f), new Vector3(0.02f, 0.003f, 0.04f), signRed, false);
-        Kit.AddBoxCollider(badgeObject, new Vector3(0f, 0.01f, 0f), new Vector3(0.16f, 0.04f, 0.11f));
+        Kit.AddBoxCollider(badgeObject, new Vector3(0f, 0.02f, 0f), new Vector3(0.24f, 0.08f, 0.17f));   // zone de saisie plus large que la carte
         var card = badgeObject.AddComponent<BadgeCard>();
         Kit.Set(card, "highlight", highlight);
         Kit.Grab(badgeObject, card.Take, 0.05f);
@@ -376,11 +376,11 @@ public static partial class SimulationBuilder
         Bench(room.transform, new Vector3(3.0f, FloorTop, -5.4f), 0f);
 
         // Patère murale pour la blouse
-        Kit.Box(room, "Patère", new Vector3(5.35f, FloorTop + 1.95f, -5.0f), new Vector3(0.05f, 0.03f, 0.3f), metalGrey, false);
+        Kit.Box(room, "Patère", new Vector3(0.65f, FloorTop + 1.95f, -3.95f), new Vector3(0.05f, 0.03f, 0.3f), metalGrey, false);
 
         ppeSpots["lunettes"] = new Vector3(2.7f, FloorTop + 0.5f, -5.4f);
         ppeSpots["gants"] = new Vector3(3.6f, FloorTop + 0.5f, -5.4f);
-        ppeSpots["blouse"] = new Vector3(5.1f, 1.2f, -5.0f);
+        ppeSpots["blouse"] = new Vector3(0.9f, 1.2f, -3.95f);
 
         Kit.Sign(room.transform, "EPI", new Vector3(0.64f, 1.8f, -5.5f), Vector3.right, new Vector2(1.2f, 0.7f),
             "EPI OBLIGATOIRES\n\nLunettes de protection\nGants nitrile\nBlouse en coton", signBlue, Color.white, 0.09f);
