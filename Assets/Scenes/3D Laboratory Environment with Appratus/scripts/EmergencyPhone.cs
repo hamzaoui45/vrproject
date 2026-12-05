@@ -21,7 +21,7 @@ public class EmergencyPhone : MonoBehaviour
 
         if (!sm.HasStep(stepId))
         {
-            sm.onFeedback.Invoke("Appel au " + number + " : pas nécessaire pour cette urgence");
+            sm.onFeedback.Invoke("Call to " + number + ": not needed for this emergency");
             return;
         }
 
@@ -29,11 +29,11 @@ public class EmergencyPhone : MonoBehaviour
         string expected = sm.Current != null ? sm.Current.emergencyNumber : "198";
         if (number != expected)
         {
-            sm.ReportMistake("Mauvais numéro ! " + service + " n'est pas le bon service ici");
+            sm.ReportMistake("Wrong number! " + service + " is not the right service here");
             return;
         }
 
         if (sm.TryCompleteStep(stepId))
-            sm.onFeedback.Invoke(service + " : « Les secours arrivent, mettez-vous en sécurité »");
+            sm.onFeedback.Invoke(service + ": 'Help is on the way, get to safety'");
     }
 }

@@ -12,28 +12,28 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b1c7c2ba3cc271b4ba891377fdb5a69b, type: 3}
   m_Name: 0_JourneeDeTravail
   m_EditorClassIdentifier: Assembly-CSharp::ScenarioDefinition
-  title: "Journ\xE9e de travail"
-  briefing: "Vous commencez votre journ\xE9e au laboratoire de chimie. Votre badge est sur le pr\xE9sentoir lumineux \xE0 c\xF4t\xE9 de la porte s\xE9curis\xE9e. Suivez la liste des t\xE2ches et restez vigilant : un incident peut arriver \xE0 tout moment."
+  title: Work day
+  briefing: 'You are starting your day at the chemistry lab. Your badge is on the lit stand next to the secure door. Follow the task list and stay alert: an incident can happen at any moment.'
   hazard: 0
   isWorkday: 1
   timeLimit: 900
   emergencyNumber: 198
   steps:
   - id: badge_entree
-    description: "Accueil : prendre votre badge (pr\xE9sentoir jaune) et badger"
+    description: 'Reception: take your badge (yellow stand) and scan it'
   - id: lunettes
-    description: 'Vestiaire : mettre les lunettes'
+    description: 'Locker room: put on goggles'
   - id: gants
-    description: 'Vestiaire : enfiler les gants'
+    description: 'Locker room: put on gloves'
   - id: blouse
-    description: 'Vestiaire : mettre la blouse'
+    description: 'Locker room: put on the lab coat'
   - id: ventilation
-    description: 'Local technique : enclencher la ventilation'
+    description: 'Technical room: switch on the ventilation'
   - id: prendre_hcl
-    description: "R\xE9serve : prendre l'acide chlorhydrique (HCl)"
+    description: 'Storeroom: take the hydrochloric acid (HCl)'
   - id: prendre_naoh
-    description: "R\xE9serve : prendre la soude (NaOH)"
+    description: 'Storeroom: take the sodium hydroxide (NaOH)'
   - id: badge_labo
-    description: Badger pour entrer au laboratoire
+    description: Scan your badge to enter the lab
   - id: melange
-    description: 'Hotte : verser HCl puis NaOH (neutralisation)'
+    description: 'Fume hood: pour HCl then NaOH (neutralisation)'

@@ -7,7 +7,7 @@ public class LightSwitch : MonoBehaviour, IInteractable
     [SerializeField] private ElectricalFault power;
     [SerializeField] private ParticleSystem spark;
 
-    public string Prompt => "E : actionner l'interrupteur";
+    public string Prompt => "E: flip the light switch";
 
     public void Interact()
     {
@@ -17,13 +17,13 @@ public class LightSwitch : MonoBehaviour, IInteractable
         if (gas != null && gas.GasInAir)
         {
             if (spark != null) spark.Play();
-            sm.ReportMistake("Étincelle ! Jamais d'interrupteur pendant une fuite de gaz");
+            sm.ReportMistake("Spark! Never use a switch during a gas leak");
             return;
         }
 
         if (power != null && !power.PowerOn)
-            sm.onFeedback.Invoke("Pas de courant");
+            sm.onFeedback.Invoke("No power");
         else
-            sm.onFeedback.Invoke("La lumière est déjà allumée");
+            sm.onFeedback.Invoke("The light is already on");
     }
 }

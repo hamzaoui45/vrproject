@@ -35,14 +35,14 @@ public class PowerPanel : MonoBehaviour
                 }
                 if (breaker.On)
                 {
-                    sm?.onFeedback.Invoke("Ventilation en marche");
+                    sm?.onFeedback.Invoke("Ventilation on");
                     sm?.CompleteWhenCurrent("ventilation");
                 }
                 else
                 {
                     sm?.CancelReady("ventilation");
-                    if (gasPresent) sm?.ReportMistake("Ne coupez jamais la ventilation pendant un dégagement de gaz !");
-                    else sm?.onFeedback.Invoke("Ventilation arrêtée");
+                    if (gasPresent) sm?.ReportMistake("Never turn off the ventilation during a gas release!");
+                    else sm?.onFeedback.Invoke("Ventilation off");
                 }
                 break;
 
@@ -50,10 +50,10 @@ public class PowerPanel : MonoBehaviour
                 if (!breaker.On && fault != null && fault.Faulty)
                 {
                     fault.CutPower();
-                    sm?.onFeedback.Invoke("Prises coupées : l'appareil ne fait plus d'étincelles");
+                    sm?.onFeedback.Invoke("Sockets off: the device has stopped sparking");
                     sm?.CompleteWhenCurrent("couper");
                 }
-                else sm?.onFeedback.Invoke(breaker.On ? "Prises des paillasses alimentées" : "Prises des paillasses coupées");
+                else sm?.onFeedback.Invoke(breaker.On ? "Bench sockets on" : "Bench sockets off");
                 break;
 
             case "eclairage":
@@ -62,7 +62,7 @@ public class PowerPanel : MonoBehaviour
                 // Éclairage précalculé (lightmaps) : on le retire / remet aussi
                 if (!breaker.On) BakedLighting.Off();
                 else if (fault == null || fault.PowerOn) BakedLighting.On();
-                sm?.onFeedback.Invoke(breaker.On ? "Éclairage allumé" : "Éclairage coupé");
+                sm?.onFeedback.Invoke(breaker.On ? "Lights on" : "Lights off");
                 break;
         }
     }

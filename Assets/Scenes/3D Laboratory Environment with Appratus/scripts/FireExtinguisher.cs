@@ -21,7 +21,7 @@ public class FireExtinguisher : HandHeldItem
 
     public Agent Type => agent;
     public float Charge01 => capacity > 0f ? Mathf.Clamp01(remaining / capacity) : 0f;
-    public string TypeName => agent == Agent.CO2 ? "CO2" : "poudre";
+    public string TypeName => agent == Agent.CO2 ? "CO2" : "powder";
 
     [SerializeField] private Transform nozzle;          // sortie du jet
     [SerializeField] private ParticleSystem spray;
@@ -33,8 +33,8 @@ public class FireExtinguisher : HandHeldItem
     private InputAction sprayAction;
 
     public override string Prompt => held
-        ? "Clic gauche : éteindre (" + Mathf.RoundToInt(Charge01 * 100f) + " %)   |   E : poser"
-        : "E : prendre l'extincteur " + TypeName + (Charge01 <= 0f ? " (VIDE)" : "");
+        ? "Left click: spray (" + Mathf.RoundToInt(Charge01 * 100f) + " %)   |   E: put down"
+        : "E: take the extinguisher " + TypeName + (Charge01 <= 0f ? " (EMPTY)" : "");
 
     protected override void Awake()
     {
@@ -48,7 +48,7 @@ public class FireExtinguisher : HandHeldItem
     {
         if (remaining <= 0f)
         {
-            ScenarioManager.Instance?.onFeedback.Invoke("Extincteur " + TypeName + " vide ! Prenez-en un autre");
+            ScenarioManager.Instance?.onFeedback.Invoke("Extinguisher " + TypeName + " empty! Take another one");
             return;
         }
         spraying = true;
@@ -109,8 +109,8 @@ public class FireExtinguisher : HandHeldItem
             {
                 emptyWarned = true;
                 ScenarioManager.Instance?.onFeedback.Invoke(FireHazard.AnyBurning
-                    ? "Extincteur vide ! Prenez l'autre extincteur ou évacuez"
-                    : "Extincteur vide");
+                    ? "Extinguisher empty! Take the other one or evacuate"
+                    : "Extinguisher empty");
             }
             return;
         }

@@ -8,7 +8,7 @@ public class AbsorbentKit : HandHeldItem
 
     private bool used;
 
-    public override string Prompt => held ? "E : poser le kit (sur la flaque)" : "E : prendre le kit absorbant";
+    public override string Prompt => held ? "E: place the kit (on the spill)" : "E: take the absorbent kit";
 
     private void OnTriggerEnter(Collider other)
     {

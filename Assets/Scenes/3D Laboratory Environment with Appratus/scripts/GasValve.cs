@@ -9,7 +9,7 @@ public class GasValve : MonoBehaviour, IInteractable
 
     private bool closed;
 
-    public string Prompt => closed ? "Vanne de gaz fermée" : "E : fermer la vanne de gaz";
+    public string Prompt => closed ? "Gas valve closed" : "E: close the gas valve";
 
     public void Interact()
     {

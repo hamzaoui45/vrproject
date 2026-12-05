@@ -12,22 +12,22 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b1c7c2ba3cc271b4ba891377fdb5a69b, type: 3}
   m_Name: 2_Incendie
   m_EditorClassIdentifier: Assembly-CSharp::ScenarioDefinition
-  title: Incendie
-  briefing: "Un d\xE9part de feu se d\xE9clare pr\xE8s de la paillasse. Alertez, appelez les secours, \xE9teignez le feu tant qu'il est petit, mettez la victime \xE0 l'abri et \xE9vacuez."
+  title: Fire
+  briefing: A fire breaks out near the bench. Raise the alarm, call for help, put the fire out while it is small, get the victim to safety and evacuate.
   hazard: 2
   isWorkday: 0
   timeLimit: 300
   emergencyNumber: 198
   steps:
   - id: alarme
-    description: "D\xE9clencher l'alarme"
+    description: Raise the alarm
   - id: appeler
-    description: "Appeler le service d'urgence adapt\xE9"
+    description: Call the right emergency service
   - id: eteindre
-    description: "\xC9teindre le feu avec l'extincteur"
+    description: Put out the fire with the extinguisher
   - id: secourir
-    description: Secourir le technicien
+    description: Help the technician
   - id: evacuer
-    description: "\xC9vacuer le technicien vers l'ext\xE9rieur"
+    description: Evacuate the technician outside
   - id: rassemblement
-    description: Rejoindre le point de rassemblement
+    description: Go to the assembly point

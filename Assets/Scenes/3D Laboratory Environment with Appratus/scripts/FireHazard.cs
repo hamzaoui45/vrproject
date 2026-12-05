@@ -112,8 +112,8 @@ public class FireHazard : MonoBehaviour
         if (!isSpread && FireStartTime < 0f) FireStartTime = Time.time;
         if (!isSpread && ScenarioManager.Instance != null)
             ScenarioManager.Instance.onFeedback.Invoke(CurrentClass == FireClass.Electrical
-                ? "Feu d'origine électrique ! Extincteur CO2 obligatoire, restez bas"
-                : "Départ de feu de solvant ! Extincteur à poudre, restez bas sous la fumée");
+                ? "Electrical fire! Use the CO2 extinguisher, stay low"
+                : "Solvent fire! Use the powder extinguisher, stay below the smoke");
     }
 
     private void Update()
@@ -144,7 +144,7 @@ public class FireHazard : MonoBehaviour
             child.health = startHealth * 0.8f;
             child.startHealth = child.health;
             child.StartFire();
-            ScenarioManager.Instance?.onFeedback.Invoke("Le feu se propage ! (" + BurningCount + " foyers)");
+            ScenarioManager.Instance?.onFeedback.Invoke("The fire is spreading! (" + BurningCount + " fires)");
             return;
         }
     }
@@ -162,8 +162,8 @@ public class FireHazard : MonoBehaviour
             {
                 wrongWarned = Time.time;
                 ScenarioManager.Instance?.ReportMistake(CurrentClass == FireClass.Electrical
-                    ? "Mauvais extincteur ! Sur un feu électrique, utilisez le CO2"
-                    : "Mauvais extincteur ! Sur ce feu, utilisez l'extincteur à poudre");
+                    ? "Wrong extinguisher! On an electrical fire, use CO2"
+                    : "Wrong extinguisher! On this fire, use the powder extinguisher");
             }
             return;
         }
@@ -186,7 +186,7 @@ public class FireHazard : MonoBehaviour
         extinguished = true;
         SetVisible(false);
         if (ScenarioManager.Instance != null)
-            ScenarioManager.Instance.onFeedback.Invoke(AnyBurning ? "Foyer éteint, il en reste " + BurningCount : "Feu éteint");
+            ScenarioManager.Instance.onFeedback.Invoke(AnyBurning ? "Fire out, still burning: " + BurningCount : "Fire out");
         foreach (var f in all) if (f != null) f.CheckScenarioStep();
     }
 

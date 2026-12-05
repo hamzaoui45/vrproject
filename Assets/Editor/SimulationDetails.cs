@@ -27,7 +27,7 @@ public static partial class SimulationBuilder
 
         // Robinets de fluides sur le montant droit (gaz jaune, air bleu, vide vert)
         Color[] fluidColors = { new Color(0.95f, 0.75f, 0.1f), new Color(0.15f, 0.4f, 0.9f), new Color(0.15f, 0.65f, 0.25f) };
-        string[] fluids = { "GAZ", "AIR", "VIDE" };
+        string[] fluids = { "GAS", "AIR", "VACUUM" };
         for (int i = 0; i < 3; i++)
         {
             float y = 1.08f + i * 0.14f;
@@ -60,7 +60,7 @@ public static partial class SimulationBuilder
         Kit.Box(hood, "Poignée G", new Vector3(-0.35f, 1.875f, 0.83f), new Vector3(0.025f, 0.05f, 0.04f), steel, false);
         Kit.Box(hood, "Poignée D", new Vector3(0.35f, 1.875f, 0.83f), new Vector3(0.025f, 0.05f, 0.04f), steel, false);
         Kit.Box(hood, "Barre poignée", new Vector3(0f, 1.85f, 0.85f), new Vector3(0.74f, 0.022f, 0.022f), steel, false);
-        Kit.Label(hood.transform, "HAUTEUR MAX DE TRAVAIL", new Vector3(-0.45f, 1.96f, 0.802f), new Vector2(0.3f, 0.03f), new Color(0.7f, 0.1f, 0.1f), 0.016f);
+        Kit.Label(hood.transform, "MAX WORKING HEIGHT", new Vector3(-0.45f, 1.96f, 0.802f), new Vector2(0.3f, 0.03f), new Color(0.7f, 0.1f, 0.1f), 0.016f);
 
         // Fentes d'aspiration (déflecteurs) au fond
         foreach (float y in new[] { 0.99f, 2.2f })   // pas au milieu : le protocole y est affiché
@@ -72,7 +72,7 @@ public static partial class SimulationBuilder
         for (int side = -1; side <= 1; side += 2)
             for (int i = 0; i < 4; i++)
                 Kit.Box(hood, "Grille " + side + i, new Vector3(side * 0.38f, 0.16f + i * 0.03f, 0.806f), new Vector3(0.25f, 0.008f, 0.005f), blackPlastic, false);
-        Kit.Label(hood.transform, "ACIDES", new Vector3(-0.38f, 0.42f, 0.807f), new Vector2(0.3f, 0.06f), new Color(0.6f, 0.1f, 0.1f), 0.04f);
+        Kit.Label(hood.transform, "ACIDS", new Vector3(-0.38f, 0.42f, 0.807f), new Vector2(0.3f, 0.06f), new Color(0.6f, 0.1f, 0.1f), 0.04f);
         Kit.Label(hood.transform, "BASES", new Vector3(0.38f, 0.42f, 0.807f), new Vector2(0.3f, 0.06f), new Color(0.1f, 0.2f, 0.6f), 0.04f);
         Kit.Box(hood, "Plinthe", new Vector3(0f, 0.04f, 0.79f), new Vector3(1.48f, 0.08f, 0.03f), blackPlastic, false);
 
@@ -99,7 +99,7 @@ public static partial class SimulationBuilder
         // Palette d'activation (on la pousse) + étiquette
         Kit.Box(station, "Bras palette", new Vector3(0.24f, 0.98f, 0f), new Vector3(0.1f, 0.015f, 0.02f), steel, false);
         Kit.Box(station, "Palette", new Vector3(0.31f, 1.02f, 0f), new Vector3(0.02f, 0.12f, 0.12f), green, false);
-        Kit.Label(station.transform, "POUSSER", new Vector3(0.322f, 1.02f, 0f), new Vector2(0.1f, 0.03f), Color.white, 0.02f)
+        Kit.Label(station.transform, "PUSH", new Vector3(0.322f, 1.02f, 0f), new Vector2(0.1f, 0.03f), Color.white, 0.02f)
             .transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
         // Arrivée d'eau depuis le mur + vanne
         Kit.Prim(station, "Arrivée eau", PrimitiveType.Cylinder, new Vector3(0f, 0.6f, -0.17f), new Vector3(0.035f, 0.17f, 0.035f), steel, false)
@@ -108,7 +108,7 @@ public static partial class SimulationBuilder
             .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
         // Étiquette de contrôle hebdomadaire
         Kit.Box(station, "Fiche contrôle", new Vector3(0f, 0.65f, 0.052f), new Vector3(0.07f, 0.1f, 0.003f), yellow, false);
-        Kit.Label(station.transform, "Contrôle\nhebdo", new Vector3(0f, 0.65f, 0.055f), new Vector2(0.065f, 0.08f), Color.black, 0.014f);
+        Kit.Label(station.transform, "Weekly\ncheck", new Vector3(0f, 0.65f, 0.055f), new Vector2(0.065f, 0.08f), Color.black, 0.014f);
     }
 
     // ---------- Tableau électrique ----------
@@ -132,7 +132,7 @@ public static partial class SimulationBuilder
         Kit.Box(panel, "Serrure", new Vector3(0.6f, 0f, 0.25f), new Vector3(0.03f, 0.08f, 0.02f), blackPlastic, false);
 
         // Rails DIN avec disjoncteurs modulaires (rangées du bas)
-        string[] circuits = { "Couloir", "Accueil", "Vestiaire", "Réserve", "Labo 1", "Labo 2", "Hotte", "Extract.", "Prises", "Secours" };
+        string[] circuits = { "Corridor", "Reception", "Lockers", "Storeroom", "Lab 1", "Lab 2", "Hood", "Extract.", "Sockets", "Emergency" };
         for (int row = 0; row < 2; row++)
         {
             float y = -0.32f - row * 0.2f;
@@ -161,12 +161,12 @@ public static partial class SimulationBuilder
         Kit.Prim(panel, "Poignée coupure", PrimitiveType.Cylinder, new Vector3(0.9f, -0.18f, 0.185f), new Vector3(0.08f, 0.02f, 0.08f), red, false)
             .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
         Kit.Box(panel, "Manette coupure", new Vector3(0.9f, -0.18f, 0.205f), new Vector3(0.12f, 0.028f, 0.028f), red, false);
-        Kit.Label(panel.transform, "COUPURE\nGÉNÉRALE", new Vector3(0.9f, -0.33f, 0.166f), new Vector2(0.2f, 0.06f), Color.black, 0.022f);
+        Kit.Label(panel.transform, "MAIN\nSWITCH", new Vector3(0.9f, -0.33f, 0.166f), new Vector2(0.2f, 0.06f), Color.black, 0.022f);
         // Goulottes vers le plafond + barrette de terre
         for (int i = 0; i < 3; i++)
             Kit.Prim(panel, "Gaine " + (i + 1), PrimitiveType.Cylinder, new Vector3(-0.3f + i * 0.3f, 1.8f, 0.1f), new Vector3(0.05f, 1.1f, 0.05f), grey, false);
         Kit.Box(panel, "Goulotte", new Vector3(0f, 0.74f, 0.1f), new Vector3(1.2f, 0.08f, 0.12f), grey, false);
         Kit.Box(panel, "Barrette terre", new Vector3(0f, -0.62f, 0.245f), new Vector3(0.5f, 0.02f, 0.01f), M("Cuivre", new Color(0.72f, 0.45f, 0.2f), 0.7f, 0.9f), false);
-        Kit.Label(panel.transform, "Schéma unifilaire  |  Intervention : personnel habilité B1V", new Vector3(0f, -0.665f, 0.246f), new Vector2(1.1f, 0.025f), Color.black, 0.014f);
+        Kit.Label(panel.transform, "Single-line diagram  |  Work by authorised staff only", new Vector3(0f, -0.665f, 0.246f), new Vector2(1.1f, 0.025f), Color.black, 0.014f);
     }
 }

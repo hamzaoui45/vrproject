@@ -24,7 +24,7 @@ public class VRHoverPrompts : MonoBehaviour
         string text = interactable != null ? interactable.Prompt : null;
         if (string.IsNullOrEmpty(text)) return;
 
-        text = text.Replace("Clic gauche", "Gâchette").Replace("E :", "Grip :").Replace("| E", "| Grip");
+        text = text.Replace("Left click", "Trigger").Replace("E:", "Grip:").Replace("| E", "| Grip");
         promptUI.Show(text);
     }
 }

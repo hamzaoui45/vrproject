@@ -12,18 +12,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b1c7c2ba3cc271b4ba891377fdb5a69b, type: 3}
   m_Name: 6_DegagementToxique
   m_EditorClassIdentifier: Assembly-CSharp::ScenarioDefinition
-  title: "D\xE9gagement toxique"
-  briefing: "Le m\xE9lange a lib\xE9r\xE9 un gaz toxique (chlore). Alertez, lancez l'extraction d'urgence, appelez les secours et faites sortir tout le monde."
+  title: Toxic release
+  briefing: The mix released a toxic gas (chlorine). Raise the alarm, start the emergency extraction, call for help and get everyone out.
   hazard: 6
   isWorkday: 0
   timeLimit: 240
   emergencyNumber: 198
   steps:
   - id: alarme
-    description: "D\xE9clencher l'alarme"
+    description: Raise the alarm
   - id: extraction
-    description: "Activer l'extraction d'urgence (pr\xE8s de la porte)"
+    description: Start the emergency extraction (near the door)
   - id: appeler
-    description: "Appeler le service d'urgence adapt\xE9"
+    description: Call the right emergency service
   - id: rassemblement
-    description: Rejoindre le point de rassemblement
+    description: Go to the assembly point

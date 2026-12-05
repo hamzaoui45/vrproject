@@ -8,7 +8,7 @@ public class BadgeCard : MonoBehaviour, IInteractable
 
     [SerializeField] private GameObject highlight;   // cadre lumineux qui aide à trouver le badge
 
-    public string Prompt => "E : prendre votre badge";
+    public string Prompt => "E: take your badge";
 
     private void Awake()
     {
@@ -28,6 +28,6 @@ public class BadgeCard : MonoBehaviour, IInteractable
         if (highlight != null) highlight.SetActive(false);
         if (PlayerHasBadge) return;
         PlayerHasBadge = true;
-        ScenarioManager.Instance?.onFeedback.Invoke("Badge récupéré : passez-le devant le lecteur");
+        ScenarioManager.Instance?.onFeedback.Invoke("Badge taken: hold it in front of the reader");
     }
 }

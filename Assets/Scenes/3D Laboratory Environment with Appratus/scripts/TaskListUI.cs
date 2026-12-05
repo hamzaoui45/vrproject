@@ -6,8 +6,12 @@ using UnityEngine.UIElements;
 [RequireComponent(typeof(UIDocument))]
 public class TaskListUI : MonoBehaviour
 {
+    // Messages affichés en rouge (danger, erreur)
+    private static readonly string[] AlertWords = { "wrong", "spill", "put on your ppe", "fire!", "fire ", "down!", "time's up", "danger",
+        "spark", "missing", "gas", "power failure", "eyes", "panicking", "forbidden", "smoke", "blocked", "empty", "never" };
+
     [SerializeField] private VisualTreeAsset taskRowTemplate;   // TaskRow.uxml, dupliqué pour chaque tâche
-    [SerializeField] private string barTitle = "TÂCHES TERMINÉES";
+    [SerializeField] private string barTitle = "TASKS DONE";
     [SerializeField] private float feedbackDuration = 3f;
     [SerializeField] private ScenarioScore score;              // chronomètre et score (optionnel)
 
@@ -110,7 +114,7 @@ public class TaskListUI : MonoBehaviour
         // Chronomètre : temps restant en minutes:secondes
         if (timer != null && sm != null && sm.Current != null && sm.Current.isWorkday)
         {
-            if (shownSeconds != -2) { shownSeconds = -2; timer.text = "JOURNÉE"; }
+            if (shownSeconds != -2) { shownSeconds = -2; timer.text = "WORK DAY"; }
         }
         else if (score != null && timer != null && sm != null && sm.Running)
         {
@@ -135,7 +139,7 @@ public class TaskListUI : MonoBehaviour
     {
         taskList.Clear();
         rows.Clear();
-        progress.title = "CHOISISSEZ UNE URGENCE SUR LE PANNEAU";
+        progress.title = "CHOOSE AN EMERGENCY ON THE BOARD";
         timer.text = "--:--";
     }
 
@@ -195,7 +199,7 @@ public class TaskListUI : MonoBehaviour
     private void OnFinished()
     {
         progress.AddToClassList("finished");
-        progress.title = "MISSION TERMINÉE";
+        progress.title = "MISSION COMPLETE";
     }
 
     private void ShowFeedback(string msg)
@@ -203,10 +207,9 @@ public class TaskListUI : MonoBehaviour
         feedback.text = msg;
 
         // Erreurs et alertes en rouge (classe .wrong du USS)
-        bool alert = msg.Contains("Mauvais") || msg.Contains("Fuite") || msg.Contains("Équipez-vous")
-                     || msg.Contains("feu !") || msg.Contains("à terre") || msg.Contains("écoulé")
-                     || msg.Contains("Danger") || msg.Contains("Étincelle") || msg.Contains("il manque")
-                     || msg.Contains("gaz !") || msg.Contains("Panne") || msg.Contains("yeux !") || msg.Contains("paniqué");
+        string m = msg.ToLowerInvariant();
+        bool alert = false;
+        foreach (string word in AlertWords) if (m.Contains(word)) { alert = true; break; }
         if (alert) feedback.AddToClassList("wrong");
         else feedback.RemoveFromClassList("wrong");
 
@@ -222,10 +225,10 @@ public class TaskListUI : MonoBehaviour
         if (result == null || score == null) return;
 
         int seconds = Mathf.FloorToInt(score.Elapsed);
-        resultTitle.text = score.Success ? "MISSION RÉUSSIE" : "MISSION ÉCHOUÉE";
-        resultText.text = "Score : " + score.Score + "/100   Note : " + score.Grade
-                        + "\nErreurs : " + score.Mistakes
-                        + "   Temps : " + (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00");
+        resultTitle.text = score.Success ? "MISSION SUCCESS" : "MISSION FAILED";
+        resultText.text = "Score: " + score.Score + "/100   Grade: " + score.Grade
+                        + "\nMistakes: " + score.Mistakes
+                        + "   Time: " + (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00");
 
         // Débriefing : chaque action, réussie ou non, avec le moment où elle a eu lieu
         if (resultLog != null)
@@ -234,7 +237,7 @@ public class TaskListUI : MonoBehaviour
             foreach (ScenarioManager.LogEntry entry in sm.History)
             {
                 int s = Mathf.FloorToInt(entry.time);
-                lines.Append(entry.ok ? "<color=#4dff66>[OK]</color> " : "<color=#ff4d4d>[ERREUR]</color> ");
+                lines.Append(entry.ok ? "<color=#4dff66>[OK]</color> " : "<color=#ff4d4d>[MISTAKE]</color> ");
                 lines.Append((s / 60).ToString("00") + ":" + (s % 60).ToString("00") + "  " + entry.text + "\n");
             }
             resultLog.text = lines.ToString();

@@ -106,13 +106,13 @@ public class SmokeLayer : MonoBehaviour
         {
             hinted = true;
             nextMistake = Time.time + mistakeEvery;
-            ScenarioManager.Instance?.onFeedback.Invoke("Fumée ! Baissez-vous (accroupi : F, ou bouton Y/B) et avancez sous la fumée");
+            ScenarioManager.Instance?.onFeedback.Invoke("Smoke! Crouch (F, or Y/B button) and move below the smoke");
         }
         else if (Time.time >= nextMistake && mistakes < 3)
         {
             mistakes++;
             nextMistake = Time.time + mistakeEvery;
-            ScenarioManager.Instance?.ReportMistake("Vous respirez la fumée : restez accroupi !");
+            ScenarioManager.Instance?.ReportMistake("You are breathing smoke: stay crouched!");
         }
     }
 

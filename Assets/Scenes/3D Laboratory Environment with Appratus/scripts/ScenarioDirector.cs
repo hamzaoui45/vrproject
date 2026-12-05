@@ -179,8 +179,8 @@ public class ScenarioDirector : MonoBehaviour
         if (!FireHazard.AnyBurning && FireHazard.FireStartTime > 0f) yield break;   // déjà éteint
         if (blockedPath != null) blockedPath.SetActive(true);
         if (mainLabDoor != null) mainLabDoor.Block(true);
-        ScenarioManager.Instance?.onFeedback.Invoke("Porte du labo bloquée par la fumée ! Prenez l'issue de secours du labo (mur ouest)");
-        ScenarioManager.Instance?.Log("Sortie principale bloquée : évacuation par l'issue de secours", true);
+        ScenarioManager.Instance?.onFeedback.Invoke("Lab door blocked by smoke! Use the lab emergency exit (west wall)");
+        ScenarioManager.Instance?.Log("Main exit blocked: evacuated through the emergency exit", true);
     }
 
     private IEnumerator WaitForPuddle(float timeout)

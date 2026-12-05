@@ -69,7 +69,7 @@ public class ObjectSocket : MonoBehaviour, IXRSelectFilter, IXRHoverFilter
             if (bottle != null && !bottle.Poured) station.PourBottle(bottle);
         }
         else if (Time.timeSinceLevelLoad > 1f)
-            ScenarioManager.Instance?.onFeedback.Invoke(label + " : objet rangé");
+            ScenarioManager.Instance?.onFeedback.Invoke(accepts == Accepts.FireExtinguisher ? "Extinguisher back on its bracket" : "Flashlight back on its charger");
     }
 
     private void OnRemoved(SelectExitEventArgs args) => Paint(false);

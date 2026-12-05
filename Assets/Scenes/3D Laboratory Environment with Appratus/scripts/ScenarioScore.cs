@@ -75,8 +75,8 @@ public class ScenarioScore : MonoBehaviour
         success = ok;
         if (!ok && sm != null)
         {
-            sm.Log("Temps écoulé", false);
-            sm.onFeedback.Invoke("Temps écoulé !");
+            sm.Log("Time's up", false);
+            sm.onFeedback.Invoke("Time's up!");
         }
         onFinished.Invoke();
     }

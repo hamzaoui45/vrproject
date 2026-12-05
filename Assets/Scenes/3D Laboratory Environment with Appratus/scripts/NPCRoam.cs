@@ -75,16 +75,16 @@ public class NPCRoam : MonoBehaviour, IInteractable, IEvacuee
         {
             switch (state)
             {
-                case State.Collapsed: return "E : aider le technicien";
-                case State.Blinded:   return "E : guider le technicien vers la douche oculaire";
-                case State.Rinsed:    return "E : accompagner le technicien vers la sortie";
+                case State.Collapsed: return "E: help the technician";
+                case State.Blinded:   return "E: guide the technician to the eyewash";
+                case State.Rinsed:    return "E: walk the technician to the exit";
                 default:              return null;
             }
         }
     }
 
     // ---------- IEvacuee : compté au point de rassemblement ----------
-    public string DisplayName => "le technicien";
+    public string DisplayName => "the technician";
     public bool MustEvacuate => true;
     public bool IsSafe => state == State.Safe;
     public bool IsAtEyewash => state == State.AtEyewash;
@@ -98,7 +98,7 @@ public class NPCRoam : MonoBehaviour, IInteractable, IEvacuee
             case State.Collapsed:
                 if (sm != null && !sm.IsCurrentStep(helpStepId))
                 {
-                    sm.onFeedback.Invoke("Équipez-vous et donnez l'alerte avant de secourir le technicien !");
+                    sm.onFeedback.Invoke("Put on your PPE and raise the alarm before helping the technician!");
                     return;
                 }
                 if (sm != null) sm.TryCompleteStep(helpStepId);
@@ -114,7 +114,7 @@ public class NPCRoam : MonoBehaviour, IInteractable, IEvacuee
             case State.Rinsed:
                 if (sm != null && !sm.IsCurrentStep(evacuateStepId))
                 {
-                    sm.onFeedback.Invoke("Appelez d'abord les secours");
+                    sm.onFeedback.Invoke("Call the emergency services first");
                     return;
                 }
                 if (npcAnimator != null) npcAnimator.SetInjured(true);
@@ -420,7 +420,7 @@ public class NPCRoam : MonoBehaviour, IInteractable, IEvacuee
         state = State.Dizzy;
 
         if (ScenarioManager.Instance != null)
-            ScenarioManager.Instance.onFeedback.Invoke("Le technicien a respiré les vapeurs !");
+            ScenarioManager.Instance.onFeedback.Invoke("The technician breathed in the fumes!");
         Say("vertige", true);
     }
 
@@ -437,7 +437,7 @@ public class NPCRoam : MonoBehaviour, IInteractable, IEvacuee
         nextCall = Time.time + 8f;
 
         if (ScenarioManager.Instance != null)
-            ScenarioManager.Instance.onFeedback.Invoke("Technicien à terre ! Équipez-vous, alertez, puis secourez-le");
+            ScenarioManager.Instance.onFeedback.Invoke("Technician down! Put on PPE, raise the alarm, then help him");
     }
 
     // Quand il est allongé, le collider suit son corps pour que le joueur puisse le viser
@@ -480,7 +480,7 @@ public class NPCRoam : MonoBehaviour, IInteractable, IEvacuee
         GoToExit(walkSpeed * injuredSpeedMultiplier);
 
         if (ScenarioManager.Instance != null)
-            ScenarioManager.Instance.onFeedback.Invoke("Le technicien se dirige vers la sortie");
+            ScenarioManager.Instance.onFeedback.Invoke("The technician is heading for the exit");
     }
 
     private void UpdateEvacuate()
@@ -506,7 +506,7 @@ public class NPCRoam : MonoBehaviour, IInteractable, IEvacuee
         GoToExit(walkSpeed);
         Say(FindAnyObjectByType<FireHazard>() != null && FireHazard.AnyBurning ? "feu" : "evacuer", true);
         if (ScenarioManager.Instance != null)
-            ScenarioManager.Instance.onFeedback.Invoke("Le technicien évacue le labo");
+            ScenarioManager.Instance.onFeedback.Invoke("The technician is evacuating the lab");
     }
 
     private void GoToExit(float speed)
@@ -539,7 +539,7 @@ public class NPCRoam : MonoBehaviour, IInteractable, IEvacuee
         nextCall = Time.time + 7f;
 
         if (ScenarioManager.Instance != null)
-            ScenarioManager.Instance.onFeedback.Invoke("Le technicien a reçu du produit dans les yeux !");
+            ScenarioManager.Instance.onFeedback.Invoke("The technician got chemicals in his eyes!");
     }
 
     private void GuideToEyewash()
@@ -571,7 +571,7 @@ public class NPCRoam : MonoBehaviour, IInteractable, IEvacuee
         state = State.AtEyewash;
 
         if (ScenarioManager.Instance != null)
-            ScenarioManager.Instance.onFeedback.Invoke("Activez la douche oculaire");
+            ScenarioManager.Instance.onFeedback.Invoke("Turn on the eyewash");
     }
 
     // Appelée par la douche oculaire à la fin du rinçage

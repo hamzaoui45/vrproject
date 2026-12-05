@@ -8,9 +8,9 @@ public class ScenarioButton : MonoBehaviour, IInteractable
 
     [SerializeField] private ScenarioDirector director;
     [SerializeField] private int scenarioIndex = Workday;    // -2 = journée, -1 = exercice au hasard, 0+ = exercice
-    [SerializeField] private string label = "Journée de travail";
+    [SerializeField] private string label = "Work day";
 
-    public string Prompt => "E : lancer « " + label + " »";
+    public string Prompt => "E: start '" + label + "'";
 
     public void Interact()
     {

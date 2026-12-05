@@ -118,20 +118,20 @@ public static partial class SimulationBuilder
 
         // Panneaux de porte (côté couloir)
         Vector3 up = Vector3.up * (DoorHeight + 0.35f);
-        Kit.Sign(building.transform, "Panneau labo", LabDoorPos + up + new Vector3(0f, 0f, -0.15f), Vector3.back, new Vector2(1.5f, 0.3f), "LABORATOIRE DE CHIMIE\nACCÈS RÉSERVÉ - EPI OBLIGATOIRES", signBlue, Color.white, 0.12f);
-        Kit.Sign(building.transform, "Panneau vestiaire", LockersDoorPos + up + new Vector3(0f, 0f, 0.15f), Vector3.forward, new Vector2(1.1f, 0.25f), "VESTIAIRE", signBlue, Color.white, 0.14f);
-        Kit.Sign(building.transform, "Panneau réserve", StorageDoorPos + up + new Vector3(0f, 0f, 0.15f), Vector3.forward, new Vector2(1.5f, 0.3f), "RÉSERVE\nPRODUITS CHIMIQUES", signBlue, Color.white, 0.12f);
-        Kit.Sign(building.transform, "Panneau local technique", TechnicalDoorPos + up + new Vector3(0f, 0f, 0.15f), Vector3.forward, new Vector2(1.4f, 0.3f), "LOCAL TECHNIQUE\nDANGER ÉLECTRIQUE", signYellow, Color.black, 0.12f);
-        Kit.Sign(building.transform, "Panneau accueil", EntranceDoorPos + up + new Vector3(0.15f, 0.45f, 0f), Vector3.right, new Vector2(1.4f, 0.3f), "ZONE SÉCURISÉE\nBADGE OBLIGATOIRE", signRed, Color.white, 0.12f);
-        HazardDiamond(building.transform, StorageDoorPos + new Vector3(1.05f, 1.6f, 0.14f), Vector3.forward, "TOXIQUE");
-        HazardDiamond(building.transform, StorageDoorPos + new Vector3(-1.05f, 1.6f, 0.14f), Vector3.forward, "CORROSIF");
-        HazardDiamond(building.transform, TechnicalDoorPos + new Vector3(1.05f, 1.6f, 0.14f), Vector3.forward, "HAUTE\nTENSION");
+        Kit.Sign(building.transform, "Panneau labo", LabDoorPos + up + new Vector3(0f, 0f, -0.15f), Vector3.back, new Vector2(1.5f, 0.3f), "CHEMISTRY LAB\nAUTHORISED ACCESS - PPE REQUIRED", signBlue, Color.white, 0.12f);
+        Kit.Sign(building.transform, "Panneau vestiaire", LockersDoorPos + up + new Vector3(0f, 0f, 0.15f), Vector3.forward, new Vector2(1.1f, 0.25f), "LOCKER ROOM", signBlue, Color.white, 0.14f);
+        Kit.Sign(building.transform, "Panneau réserve", StorageDoorPos + up + new Vector3(0f, 0f, 0.15f), Vector3.forward, new Vector2(1.5f, 0.3f), "STOREROOM\nCHEMICALS", signBlue, Color.white, 0.12f);
+        Kit.Sign(building.transform, "Panneau local technique", TechnicalDoorPos + up + new Vector3(0f, 0f, 0.15f), Vector3.forward, new Vector2(1.4f, 0.3f), "TECHNICAL ROOM\nELECTRICAL HAZARD", signYellow, Color.black, 0.12f);
+        Kit.Sign(building.transform, "Panneau accueil", EntranceDoorPos + up + new Vector3(0.15f, 0.45f, 0f), Vector3.right, new Vector2(1.4f, 0.3f), "SECURE AREA\nBADGE REQUIRED", signRed, Color.white, 0.12f);
+        HazardDiamond(building.transform, StorageDoorPos + new Vector3(1.05f, 1.6f, 0.14f), Vector3.forward, "TOXIC");
+        HazardDiamond(building.transform, StorageDoorPos + new Vector3(-1.05f, 1.6f, 0.14f), Vector3.forward, "CORROSIVE");
+        HazardDiamond(building.transform, TechnicalDoorPos + new Vector3(1.05f, 1.6f, 0.14f), Vector3.forward, "HIGH\nVOLTAGE");
 
         // Lecteurs de badge : accueil -> couloir et couloir -> labo (des deux côtés)
-        readerEntrance = Reader(building.transform, entranceDoor, EntranceDoorPos + new Vector3(0.14f, 1.3f, -1.05f), Vector3.right, "badge_entree", "zone sécurisée");
-        Reader(building.transform, entranceDoor, EntranceDoorPos + new Vector3(-0.14f, 1.3f, 1.05f), Vector3.left, "", "accueil");
-        readerLab = Reader(building.transform, labDoor, LabDoorPos + new Vector3(1.05f, 1.3f, -0.14f), Vector3.back, "badge_labo", "laboratoire");
-        Reader(building.transform, labDoor, LabDoorPos + new Vector3(1.05f, 1.3f, 0.14f), Vector3.forward, "", "couloir");
+        readerEntrance = Reader(building.transform, entranceDoor, EntranceDoorPos + new Vector3(0.14f, 1.3f, -1.05f), Vector3.right, "badge_entree", "secure area");
+        Reader(building.transform, entranceDoor, EntranceDoorPos + new Vector3(-0.14f, 1.3f, 1.05f), Vector3.left, "", "reception");
+        readerLab = Reader(building.transform, labDoor, LabDoorPos + new Vector3(1.05f, 1.3f, -0.14f), Vector3.back, "badge_labo", "lab");
+        Reader(building.transform, labDoor, LabDoorPos + new Vector3(1.05f, 1.3f, 0.14f), Vector3.forward, "", "corridor");
 
         // Éclairage
         Transform lights = Kit.Group(building.transform, "Éclairage", Vector3.zero).transform;
@@ -304,7 +304,7 @@ public static partial class SimulationBuilder
         // Présentoir à badges sur le mur, juste à côté de la porte sécurisée (bien visible)
         GameObject station = Kit.Group(hall.transform, "Présentoir à badges", new Vector3(5.63f, FloorTop + 1.3f, -5.0f), 90f);
         Kit.Box(station, "Plaque", new Vector3(0f, 0f, 0.01f), new Vector3(0.45f, 0.55f, 0.02f), signBlue, false);
-        Kit.Label(station.transform, "RETRAIT\nDES BADGES", new Vector3(0f, 0.19f, 0.022f), new Vector2(0.4f, 0.13f), Color.white, 0.06f);
+        Kit.Label(station.transform, "BADGE\nPICK-UP", new Vector3(0f, 0.19f, 0.022f), new Vector2(0.4f, 0.13f), Color.white, 0.06f);
         Kit.Box(station, "Tablette", new Vector3(0f, -0.08f, 0.07f), new Vector3(0.36f, 0.02f, 0.12f), metalGrey, true);
 
         // Cadre lumineux jaune autour du badge (disparaît quand on le prend)
@@ -316,7 +316,7 @@ public static partial class SimulationBuilder
         Kit.Box(highlight, "Gauche", new Vector3(-0.145f, 0.012f, 0.022f), new Vector3(0.015f, 0.17f, 0.005f), glow, false);
         Kit.Box(highlight, "Droite", new Vector3(0.145f, 0.012f, 0.022f), new Vector3(0.015f, 0.17f, 0.005f), glow, false);
         Kit.PointLight(highlight, new Vector3(0f, 0f, 0.15f), new Color(1f, 0.85f, 0.4f), 0.12f, 0.5f);
-        Kit.Label(highlight.transform, "VOTRE BADGE", new Vector3(0f, -0.2f, 0.022f), new Vector2(0.4f, 0.06f), new Color(1f, 0.9f, 0.3f), 0.05f);
+        Kit.Label(highlight.transform, "YOUR BADGE", new Vector3(0f, -0.2f, 0.022f), new Vector2(0.4f, 0.06f), new Color(1f, 0.9f, 0.3f), 0.05f);
 
         // Le badge, posé debout sur la tablette, face à la pièce (plus grand qu'un vrai pour être bien visible)
         badgeObject = Kit.Group(station.transform, "Badge", station.transform.TransformPoint(new Vector3(0f, 0.012f, 0.06f)), 0f);
@@ -338,9 +338,9 @@ public static partial class SimulationBuilder
 
         // Affiches
         Kit.Sign(hall.transform, "Bienvenue", new Vector3(10.37f, 2.9f, -3.5f), Vector3.left, new Vector2(2.6f, 0.5f),
-            "LABORATOIRE DE CHIMIE\nACCUEIL", signBlue, Color.white, 0.25f);
+            "CHEMISTRY LAB\nRECEPTION", signBlue, Color.white, 0.25f);
         Kit.Sign(hall.transform, "Consignes", new Vector3(7.8f, 1.75f, -6.87f), Vector3.forward, new Vector2(1.6f, 1.1f),
-            "CONSIGNES DE SÉCURITÉ\n\n1. Badge obligatoire\n2. EPI au vestiaire avant le labo\n3. Ventilation en marche avant toute manipulation\n4. Ne jamais mélanger eau de Javel et acide\n5. Alarme : évacuer vers le point de rassemblement",
+            "SAFETY RULES\n\n1. Badge required\n2. PPE in the locker room before the lab\n3. Ventilation on before any handling\n4. Never mix bleach and acid\n5. Alarm: evacuate to the assembly point",
             white, new Color(0.1f, 0.1f, 0.15f), 0.07f);
 
         boardAnchor = Kit.Group(hall.transform, "Place du panneau", new Vector3(7.3f, FloorTop, -3.2f), 90f).transform;
@@ -350,7 +350,7 @@ public static partial class SimulationBuilder
     {
         GameObject corridor = Kit.Group(parent, "Couloir", Vector3.zero).gameObject;
         Kit.Sign(corridor.transform, "Plan d'évacuation", new Vector3(-5.2f, 1.6f, -2.86f), Vector3.forward, new Vector2(1.1f, 0.75f),
-            "PLAN D'ÉVACUATION\n\nEn cas d'alarme : suivez les flèches vertes\nvers la SORTIE DE SECOURS (ouest)\npuis le POINT DE RASSEMBLEMENT", white, new Color(0.05f, 0.35f, 0.1f), 0.06f);
+            "EVACUATION PLAN\n\nIf the alarm sounds: follow the green arrows\nto the EMERGENCY EXIT (west)\nthen the ASSEMBLY POINT", white, new Color(0.05f, 0.35f, 0.1f), 0.06f);
         Bench(corridor.transform, new Vector3(0.9f, FloorTop, -2.65f), 0f);
         Plant(corridor.transform, new Vector3(4.9f, FloorTop, -2.6f));
     }
@@ -383,7 +383,7 @@ public static partial class SimulationBuilder
         ppeSpots["blouse"] = new Vector3(0.9f, 1.2f, -3.95f);
 
         Kit.Sign(room.transform, "EPI", new Vector3(0.64f, 1.8f, -5.5f), Vector3.right, new Vector2(1.2f, 0.7f),
-            "EPI OBLIGATOIRES\n\nLunettes de protection\nGants nitrile\nBlouse en coton", signBlue, Color.white, 0.09f);
+            "PPE REQUIRED\n\nSafety goggles\nNitrile gloves\nCotton lab coat", signBlue, Color.white, 0.09f);
         Kit.Box(room, "Miroir", new Vector3(5.36f, 1.5f, -6.8f), new Vector3(0.02f, 1.0f, 0.6f), Kit.Mat("Miroir", new Color(0.8f, 0.85f, 0.9f), 0.98f, 1f), false);
     }
 
@@ -433,7 +433,7 @@ public static partial class SimulationBuilder
 
         // Flacons de décor sur les autres tablettes
         Color[] colors = { new Color(0.9f, 0.9f, 0.9f), new Color(0.4f, 0.25f, 0.12f), new Color(0.2f, 0.4f, 0.75f), new Color(0.85f, 0.85f, 0.4f) };
-        string[] names = { "Eau distillée", "Acétone", "Sulfate de cuivre", "Glycérol", "Chlorure de sodium", "Acide citrique" };
+        string[] names = { "Distilled water", "Acetone", "Copper sulfate", "Glycerol", "Sodium chloride", "Citric acid" };
         int k = 0;
         foreach (float level in southLevels)
         {
@@ -453,10 +453,10 @@ public static partial class SimulationBuilder
         GameObject cabinet = Kit.Group(room.transform, "Armoire inflammables", new Vector3(0.0f, FloorTop, -5.0f), 270f);
         Kit.Box(cabinet, "Caisson", new Vector3(0f, 0.9f, 0f), new Vector3(0.9f, 1.8f, 0.6f), signYellow, true);
         Kit.Box(cabinet, "Séparation", new Vector3(0f, 0.9f, 0.302f), new Vector3(0.01f, 1.7f, 0.005f), dark, false);
-        Kit.Label(cabinet.transform, "INFLAMMABLE\nTenir à l'écart de toute flamme", new Vector3(0f, 1.3f, 0.306f), new Vector2(0.8f, 0.3f), new Color(0.6f, 0.05f, 0.05f), 0.07f);
+        Kit.Label(cabinet.transform, "FLAMMABLE\nKeep away from flames", new Vector3(0f, 1.3f, 0.306f), new Vector2(0.8f, 0.3f), new Color(0.6f, 0.05f, 0.05f), 0.07f);
 
         Kit.Sign(room.transform, "Règle", new Vector3(-2.0f, 2.45f, -7.87f), Vector3.forward, new Vector2(2.2f, 0.35f),
-            "LISEZ L'ÉTIQUETTE AVANT DE PRENDRE UN PRODUIT", signRed, Color.white, 0.1f);
+            "READ THE LABEL BEFORE TAKING A CHEMICAL", signRed, Color.white, 0.1f);
     }
 
     // Hauteurs des tablettes : on « sonde » le modèle de haut en bas au centre
@@ -534,7 +534,7 @@ public static partial class SimulationBuilder
         GameObject unit = Kit.Group(room.transform, "Centrale de ventilation", new Vector3(-7.4f, FloorTop, -7.35f));
         Kit.Box(unit, "Caisson", new Vector3(0f, 0.8f, 0f), new Vector3(2.0f, 1.6f, 1.0f), metalGrey, true);
         Kit.Prim(unit, "Gaine", PrimitiveType.Cylinder, new Vector3(0.6f, 2.9f, 0f), new Vector3(0.45f, 1.3f, 0.45f), metalGrey, false);
-        Kit.Label(unit.transform, "CENTRALE DE TRAITEMENT D'AIR", new Vector3(0f, 1.45f, 0.505f), new Vector2(1.6f, 0.15f), Color.black, 0.08f);
+        Kit.Label(unit.transform, "AIR HANDLING UNIT", new Vector3(0f, 1.45f, 0.505f), new Vector2(1.6f, 0.15f), Color.black, 0.08f);
         GameObject fan = Kit.Group(unit.transform, "Ventilateur", unit.transform.position + new Vector3(-0.35f, 0.75f, 0.52f), 0f);
         fan.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
         FanVisual(fan, 0.9f);
@@ -546,7 +546,7 @@ public static partial class SimulationBuilder
             .transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
 
         Kit.Sign(room.transform, "Danger", new Vector3(-10.86f, 2.55f, -5.5f), Vector3.right, new Vector2(1.3f, 0.3f),
-            "DANGER ÉLECTRIQUE\nPersonnel autorisé", signYellow, Color.black, 0.1f);
+            "ELECTRICAL HAZARD\nAuthorised staff only", signYellow, Color.black, 0.1f);
     }
 
     // Pales de ventilateur (le Transform "Pales" tourne avec CeilingFan)

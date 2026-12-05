@@ -37,11 +37,11 @@ public class AssemblyPoint : MonoBehaviour
         {
             if (Time.time < nextWarning) return;
             nextWarning = Time.time + 5f;
-            sm.onFeedback.Invoke("Appel : il manque " + string.Join(" et ", missing) + " !");
+            sm.onFeedback.Invoke("Roll call: missing " + string.Join(" and ", missing) + " !");
             return;
         }
 
-        sm.onFeedback.Invoke("Appel : tout le monde est présent");
+        sm.onFeedback.Invoke("Roll call: everyone is here");
         sm.TryCompleteStep(stepId);
     }
 

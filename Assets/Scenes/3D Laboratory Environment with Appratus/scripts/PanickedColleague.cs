@@ -12,7 +12,7 @@ public class PanickedColleague : MonoBehaviour, IInteractable, IEvacuee
     [SerializeField] private float panicRadius = 4f;
     [SerializeField] private float runMultiplier = 2f;
     [SerializeField] private float freezeChance = 0.35f;
-    [SerializeField] private string displayName = "votre collègue";
+    [SerializeField] private string displayName = "your colleague";
 
     private NavMeshAgent agent;
     private NPCAnimator npcAnimator;
@@ -29,7 +29,7 @@ public class PanickedColleague : MonoBehaviour, IInteractable, IEvacuee
     public bool IsSafe => state == State.Safe;
 
     public string Prompt => state == State.Panic || state == State.Frozen
-        ? "E : rassurer le collègue et l'envoyer à la sortie" : null;
+        ? "E: calm your colleague and send him to the exit" : null;
 
     private void Awake()
     {
@@ -63,8 +63,8 @@ public class PanickedColleague : MonoBehaviour, IInteractable, IEvacuee
         ScenarioManager sm = ScenarioManager.Instance;
         if (sm != null)
         {
-            sm.Log("Collègue rassuré et envoyé vers la sortie", true);
-            sm.onFeedback.Invoke("Collègue : « D'accord, je sors ! »");
+            sm.Log("Colleague calmed and sent to the exit", true);
+            sm.onFeedback.Invoke("Colleague: 'OK, I'm getting out!'");
             if (voice != null) voice.Say("rassure", true);
         }
         timer = 0f;
@@ -87,7 +87,7 @@ public class PanickedColleague : MonoBehaviour, IInteractable, IEvacuee
                 if (!warned && timer > 1.5f)
                 {
                     warned = true;
-                    ScenarioManager.Instance?.onFeedback.Invoke("Votre collègue est paniqué ! Allez le rassurer");
+                    ScenarioManager.Instance?.onFeedback.Invoke("Your colleague is panicking! Go and calm him");
                 }
                 if (HasArrived() || timer > 3.5f)
                 {

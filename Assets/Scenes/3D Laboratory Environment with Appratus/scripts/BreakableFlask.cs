@@ -45,7 +45,7 @@ public class BreakableFlask : MonoBehaviour
             Instantiate(puddlePrefab, position + Vector3.up * 0.01f, Quaternion.identity);
 
         if (ScenarioManager.Instance != null)
-            ScenarioManager.Instance.onFeedback.Invoke("Fuite de produit ! Équipez-vous puis donnez l'alerte");
+            ScenarioManager.Instance.onFeedback.Invoke("Chemical spill! Put on your PPE, then raise the alarm");
 
         onBroken.Invoke();
 

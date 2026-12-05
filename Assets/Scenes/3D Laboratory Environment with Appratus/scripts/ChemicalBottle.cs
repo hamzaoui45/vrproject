@@ -12,7 +12,7 @@ public class ChemicalBottle : MonoBehaviour, IInteractable
     public static readonly List<ChemicalBottle> Carried = new List<ChemicalBottle>();
 
     [SerializeField] private Chemical chemical;
-    [SerializeField] private string displayName = "Acide chlorhydrique";
+    [SerializeField] private string displayName = "Hydrochloric acid";
     [SerializeField] private string stepId;          // ex. "prendre_hcl" (vide = pas demandé par le protocole)
     [SerializeField] private Color liquidColor = Color.white;
 
@@ -25,7 +25,7 @@ public class ChemicalBottle : MonoBehaviour, IInteractable
     public Color LiquidColor => liquidColor;
     public bool Poured { get; private set; }
 
-    public string Prompt => "E : prendre " + displayName;
+    public string Prompt => "E: take " + displayName;
 
     private void Awake()
     {
@@ -49,7 +49,7 @@ public class ChemicalBottle : MonoBehaviour, IInteractable
     {
         ScenarioManager sm = ScenarioManager.Instance;
         if (sm == null) return;
-        sm.onFeedback.Invoke("Vous avez pris : " + displayName);
+        sm.onFeedback.Invoke("You took: " + displayName);
         if (!string.IsNullOrEmpty(stepId)) sm.CompleteWhenCurrent(stepId);
     }
 

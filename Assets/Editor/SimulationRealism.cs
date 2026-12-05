@@ -51,7 +51,7 @@ public static partial class SimulationBuilder
         // Signalisation
         ExitSign(group.transform, new Vector3(-10.84f, DoorHeight + 0.3f, LabExitPos.z), Vector3.right);
         Kit.Sign(group.transform, "Plaque issue", new Vector3(-10.85f, 1.55f, LabExitPos.z + 1.05f), Vector3.right, new Vector2(0.5f, 0.32f),
-            "ISSUE DE\nSECOURS", signGreen, Color.white, 0.09f);
+            "EMERGENCY\nEXIT", signGreen, Color.white, 0.09f);
         report.Add("Issue de secours du labo : " + LabExitPos);
     }
 
@@ -131,6 +131,29 @@ public static partial class SimulationBuilder
         return mat;
     }
 
+    // ---------- Noms affichés en anglais (valeurs enregistrées dans la scène) ----------
+    private static void EnglishDisplayNames()
+    {
+        foreach (var t in Kit.All<NPCRoam>()) SetName(t, "displayName", "the technician");
+        foreach (var c in Kit.All<PanickedColleague>()) SetName(c, "displayName", "your colleague");
+        foreach (var e in Kit.All<EquipmentItem>())
+        {
+            string id = new SerializedObject(e).FindProperty("equipmentId").stringValue;
+            if (id == "lunettes") SetName(e, "displayName", "safety goggles");
+            else if (id == "gants") SetName(e, "displayName", "nitrile gloves");
+            else if (id == "blouse") SetName(e, "displayName", "the lab coat");
+        }
+    }
+
+    private static void SetName(Object target, string property, string value)
+    {
+        var so = new SerializedObject(target);
+        var p = so.FindProperty(property);
+        if (p == null) return;
+        p.stringValue = value;
+        so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
     // ---------- 4. Voix ----------
     private static void BuildVoices()
     {
@@ -191,8 +214,8 @@ public static partial class SimulationBuilder
         co2.transform.position = new Vector3(powder.transform.position.x + 0.6f, powder.transform.position.y, powder.transform.position.z);   // même sol, 60 cm à côté
         co2.transform.rotation = powder.transform.rotation;
 
-        Dress(powder, FireExtinguisher.Agent.Powder, "POUDRE ABC", new Color(0.12f, 0.3f, 0.75f), 14f);
-        Dress(co2, FireExtinguisher.Agent.CO2, "CO2\nfeux électriques", new Color(0.05f, 0.05f, 0.05f), 12f);
+        Dress(powder, FireExtinguisher.Agent.Powder, "ABC POWDER", new Color(0.12f, 0.3f, 0.75f), 14f);
+        Dress(co2, FireExtinguisher.Agent.CO2, "CO2\nelectrical fires", new Color(0.05f, 0.05f, 0.05f), 12f);
 
         // Panneau explicatif au-dessus
         // Panneau sur pied derrière les deux extincteurs, tourné vers la pièce
@@ -201,7 +224,7 @@ public static partial class SimulationBuilder
         Kit.Box(stand, "Mât", new Vector3(0f, 0.65f, 0f), new Vector3(0.04f, 1.3f, 0.04f), metalGrey, false);
         Kit.Prim(stand, "Socle", PrimitiveType.Cylinder, new Vector3(0f, 0.01f, 0f), new Vector3(0.3f, 0.01f, 0.3f), metalGrey, false);
         Kit.Sign(stand.transform, "Panneau extincteurs", standPos + new Vector3(0f, 1.45f, 0.03f), Vector3.forward,
-            new Vector2(0.9f, 0.32f), "EXTINCTEURS\nPoudre : solvant, papier  |  CO2 : électrique", signRed, Color.white, 0.06f);
+            new Vector2(0.9f, 0.32f), "EXTINGUISHERS\nPowder: solvent, paper  |  CO2: electrical", signRed, Color.white, 0.06f);
 
         powder.SetActive(wasActive);
         co2.SetActive(wasActive);
