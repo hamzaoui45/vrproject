@@ -10,13 +10,13 @@ public class BadgeReader : MonoBehaviour, IInteractable
     [SerializeField] private Material ledOk;
     [SerializeField] private Material ledRefused;
     [SerializeField] private string stepId;          // étape validée en badgeant (ex. "badge_labo")
-    [SerializeField] private string zoneName = "la zone";
+    [SerializeField] private string zoneName = "the area";
 
     private AudioSource okSound;
     private AudioSource refusedSound;
     private float resetLedAt;
 
-    public string Prompt => BadgeCard.PlayerHasBadge ? "E : passer votre badge" : "Badge requis (à l'accueil)";
+    public string Prompt => BadgeCard.PlayerHasBadge ? "E: scan your badge" : "Badge required (at reception)";
 
     private void Awake()
     {
@@ -44,7 +44,7 @@ public class BadgeReader : MonoBehaviour, IInteractable
 
         if (!BadgeCard.PlayerHasBadge)
         {
-            Refuse("Accès refusé : récupérez votre badge à l'accueil");
+            Refuse("Access denied: get your badge at reception");
             return;
         }
 
@@ -53,7 +53,7 @@ public class BadgeReader : MonoBehaviour, IInteractable
         {
             if (!sm.IsCurrentStep(stepId))
             {
-                Refuse("Accès refusé. Avant : " + sm.Steps[sm.CompletedSteps].description);
+                Refuse("Access denied. First: " + sm.Steps[sm.CompletedSteps].description);
                 return;
             }
             sm.TryCompleteStep(stepId);
@@ -67,7 +67,7 @@ public class BadgeReader : MonoBehaviour, IInteractable
         okSound.Play();
         SetLed(ledOk);
         door.OpenFor(5f);
-        ScenarioManager.Instance?.onFeedback.Invoke("Accès autorisé : " + zoneName);
+        ScenarioManager.Instance?.onFeedback.Invoke("Access granted: " + zoneName);
     }
 
     private void Refuse(string message)

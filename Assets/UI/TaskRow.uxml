@@ -3,6 +3,6 @@
         <ui:VisualElement name="box" class="task-box" picking-mode="Ignore">
             <ui:VisualElement name="check" class="task-check" picking-mode="Ignore" />
         </ui:VisualElement>
-        <ui:Label name="text" class="task-text" text="Tâche" picking-mode="Ignore" />
+        <ui:Label name="text" class="task-text" text="Task" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>

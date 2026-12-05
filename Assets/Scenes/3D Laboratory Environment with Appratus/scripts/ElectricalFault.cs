@@ -59,7 +59,7 @@ public class ElectricalFault : MonoBehaviour
         RenderSettings.ambientProbe = dark;
         RenderSettings.reflectionIntensity = 0.05f;
 
-        ScenarioManager.Instance?.onFeedback.Invoke("Panne de courant ! Suivez les panneaux SORTIE");
+        ScenarioManager.Instance?.onFeedback.Invoke("Power failure! Follow the EXIT signs");
     }
 
     // Appelée par le tableau électrique

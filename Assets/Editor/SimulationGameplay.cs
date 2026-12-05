@@ -144,6 +144,7 @@ public static partial class SimulationBuilder
         WireRealism(director, blocked, co2);
         BuildSmokeAndCrouch(systems, origin);
         BuildVoices();
+        EnglishDisplayNames();
 
         SetupVRHud(taskUI, modeSwitcher);
         TuneMovementAndGrabbing();
@@ -178,77 +179,77 @@ public static partial class SimulationBuilder
 
     private static ScenarioDefinition CreateWorkday()
     {
-        return Scenario("0_JourneeDeTravail", "Journée de travail", ScenarioDefinition.Hazard.None, 900f, "198",
-            "Vous commencez votre journée au laboratoire de chimie. Votre badge est sur le présentoir lumineux à côté de la porte sécurisée. Suivez la liste des tâches et restez vigilant : un incident peut arriver à tout moment.",
+        return Scenario("0_JourneeDeTravail", "Work day", ScenarioDefinition.Hazard.None, 900f, "198",
+            "You are starting your day at the chemistry lab. Your badge is on the lit stand next to the secure door. Follow the task list and stay alert: an incident can happen at any moment.",
             true,
-            ("badge_entree", "Accueil : prendre votre badge (présentoir jaune) et badger"),
-            ("lunettes", "Vestiaire : mettre les lunettes"),
-            ("gants", "Vestiaire : enfiler les gants"),
-            ("blouse", "Vestiaire : mettre la blouse"),
-            ("ventilation", "Local technique : enclencher la ventilation"),
-            ("prendre_hcl", "Réserve : prendre l'acide chlorhydrique (HCl)"),
-            ("prendre_naoh", "Réserve : prendre la soude (NaOH)"),
-            ("badge_labo", "Badger pour entrer au laboratoire"),
-            ("melange", "Hotte : verser HCl puis NaOH (neutralisation)"));
+            ("badge_entree", "Reception: take your badge (yellow stand) and scan it"),
+            ("lunettes", "Locker room: put on goggles"),
+            ("gants", "Locker room: put on gloves"),
+            ("blouse", "Locker room: put on the lab coat"),
+            ("ventilation", "Technical room: switch on the ventilation"),
+            ("prendre_hcl", "Storeroom: take the hydrochloric acid (HCl)"),
+            ("prendre_naoh", "Storeroom: take the sodium hydroxide (NaOH)"),
+            ("badge_labo", "Scan your badge to enter the lab"),
+            ("melange", "Fume hood: pour HCl then NaOH (neutralisation)"));
     }
 
     private static List<ScenarioDefinition> CreateEmergencies()
     {
         return new List<ScenarioDefinition>
         {
-            Scenario("1_FuiteChimique", "Fuite chimique", ScenarioDefinition.Hazard.ChemicalSpill, 360f, "190",
-                "Un produit toxique s'est renversé. Protégez-vous avant d'approcher, donnez l'alerte, secourez la victime, contenez la fuite puis évacuez.", false,
-                ("lunettes", "Mettre les lunettes de protection"),
-                ("gants", "Enfiler les gants"),
-                ("blouse", "Mettre la blouse"),
-                ("alarme", "Déclencher l'alarme"),
-                ("secourir", "Secourir le technicien"),
-                ("evacuer", "Évacuer le technicien vers l'extérieur"),
-                ("appeler", "Appeler le service d'urgence adapté"),
-                ("absorber", "Absorber le produit avec le kit"),
-                ("rassemblement", "Rejoindre le point de rassemblement")),
+            Scenario("1_FuiteChimique", "Chemical spill", ScenarioDefinition.Hazard.ChemicalSpill, 360f, "190",
+                "A toxic chemical has spilled. Protect yourself before going near, raise the alarm, help the victim, contain the spill, then evacuate.", false,
+                ("lunettes", "Put on safety goggles"),
+                ("gants", "Put on gloves"),
+                ("blouse", "Put on the lab coat"),
+                ("alarme", "Raise the alarm"),
+                ("secourir", "Help the technician"),
+                ("evacuer", "Evacuate the technician outside"),
+                ("appeler", "Call the right emergency service"),
+                ("absorber", "Absorb the spill with the kit"),
+                ("rassemblement", "Go to the assembly point")),
 
-            Scenario("2_Incendie", "Incendie", ScenarioDefinition.Hazard.Fire, 300f, "198",
-                "Un départ de feu se déclare près de la paillasse. Alertez, appelez les secours, éteignez le feu tant qu'il est petit, mettez la victime à l'abri et évacuez.", false,
-                ("alarme", "Déclencher l'alarme"),
-                ("appeler", "Appeler le service d'urgence adapté"),
-                ("eteindre", "Éteindre le feu avec l'extincteur"),
-                ("secourir", "Secourir le technicien"),
-                ("evacuer", "Évacuer le technicien vers l'extérieur"),
-                ("rassemblement", "Rejoindre le point de rassemblement")),
+            Scenario("2_Incendie", "Fire", ScenarioDefinition.Hazard.Fire, 300f, "198",
+                "A fire breaks out near the bench. Raise the alarm, call for help, put the fire out while it is small, get the victim to safety and evacuate.", false,
+                ("alarme", "Raise the alarm"),
+                ("appeler", "Call the right emergency service"),
+                ("eteindre", "Put out the fire with the extinguisher"),
+                ("secourir", "Help the technician"),
+                ("evacuer", "Evacuate the technician outside"),
+                ("rassemblement", "Go to the assembly point")),
 
-            Scenario("3_FuiteGaz", "Fuite de gaz", ScenarioDefinition.Hazard.GasLeak, 300f, "198",
-                "Une odeur de gaz se répand dans le labo. Coupez l'arrivée de gaz, aérez, ne provoquez aucune étincelle, puis évacuez tout le monde.", false,
-                ("fermer_gaz", "Fermer la vanne de gaz"),
-                ("aerer", "Ouvrir la fenêtre pour aérer"),
-                ("alarme", "Déclencher l'alarme"),
-                ("appeler", "Appeler le service d'urgence adapté"),
-                ("rassemblement", "Rejoindre le point de rassemblement")),
+            Scenario("3_FuiteGaz", "Gas leak", ScenarioDefinition.Hazard.GasLeak, 300f, "198",
+                "A gas smell is spreading through the lab. Shut off the gas, ventilate, make no sparks, then get everyone out.", false,
+                ("fermer_gaz", "Close the gas valve"),
+                ("aerer", "Open the window to ventilate"),
+                ("alarme", "Raise the alarm"),
+                ("appeler", "Call the right emergency service"),
+                ("rassemblement", "Go to the assembly point")),
 
-            Scenario("4_ProjectionOculaire", "Projection dans les yeux", ScenarioDefinition.Hazard.EyeSplash, 240f, "190",
-                "Le technicien a reçu du produit dans les yeux. Guidez-le vers la douche oculaire, rincez, appelez les secours et accompagnez-le dehors.", false,
-                ("guider", "Guider le technicien vers la douche oculaire"),
-                ("rincer", "Rincer ses yeux à la douche oculaire"),
-                ("appeler", "Appeler le service d'urgence adapté"),
-                ("evacuer", "Accompagner le technicien vers l'extérieur")),
+            Scenario("4_ProjectionOculaire", "Eye splash", ScenarioDefinition.Hazard.EyeSplash, 240f, "190",
+                "The technician got chemicals in his eyes. Guide him to the eyewash, rinse, call for help and walk him outside.", false,
+                ("guider", "Guide the technician to the eyewash"),
+                ("rincer", "Rinse his eyes at the eyewash"),
+                ("appeler", "Call the right emergency service"),
+                ("evacuer", "Walk the technician outside")),
 
-            Scenario("5_PanneElectrique", "Panne électrique", ScenarioDefinition.Hazard.Electrical, 300f, "198",
-                "Un appareil fait des étincelles et le courant saute. Ne touchez pas l'appareil : prenez la lampe torche, coupez les prises au local technique, alertez et évacuez.", false,
-                ("lampe", "Prendre la lampe torche (près de la porte du labo)"),
-                ("couper", "Local technique : couper les prises des paillasses"),
-                ("alarme", "Déclencher l'alarme"),
-                ("rassemblement", "Évacuer en suivant les panneaux SORTIE")),
+            Scenario("5_PanneElectrique", "Power failure", ScenarioDefinition.Hazard.Electrical, 300f, "198",
+                "A device is sparking and the power trips. Do not touch the device: take the flashlight, cut the sockets in the technical room, raise the alarm and evacuate.", false,
+                ("lampe", "Take the flashlight (near the lab door)"),
+                ("couper", "Technical room: cut the bench sockets"),
+                ("alarme", "Raise the alarm"),
+                ("rassemblement", "Evacuate following the EXIT signs")),
         };
     }
 
     private static ScenarioDefinition CreateToxicRelease()
     {
-        return Scenario("6_DegagementToxique", "Dégagement toxique", ScenarioDefinition.Hazard.ToxicRelease, 240f, "198",
-            "Le mélange a libéré un gaz toxique (chlore). Alertez, lancez l'extraction d'urgence, appelez les secours et faites sortir tout le monde.", false,
-            ("alarme", "Déclencher l'alarme"),
-            ("extraction", "Activer l'extraction d'urgence (près de la porte)"),
-            ("appeler", "Appeler le service d'urgence adapté"),
-            ("rassemblement", "Rejoindre le point de rassemblement"));
+        return Scenario("6_DegagementToxique", "Toxic release", ScenarioDefinition.Hazard.ToxicRelease, 240f, "198",
+            "The mix released a toxic gas (chlorine). Raise the alarm, start the emergency extraction, call for help and get everyone out.", false,
+            ("alarme", "Raise the alarm"),
+            ("extraction", "Start the emergency extraction (near the door)"),
+            ("appeler", "Call the right emergency service"),
+            ("rassemblement", "Go to the assembly point"));
     }
 
     private static ScenarioDefinition Scenario(string file, string title, ScenarioDefinition.Hazard hazard, float time,
@@ -289,18 +290,18 @@ public static partial class SimulationBuilder
         Kit.Box(board, "Pied D", new Vector3(0.6f, 0.42f, -0.02f), new Vector3(0.05f, 0.85f, 0.05f), metalGrey, false);
         Kit.Box(board, "Socle", new Vector3(0f, 0.02f, -0.02f), new Vector3(1.4f, 0.04f, 0.4f), metalGrey, false);
 
-        TMP_Text title = Kit.Label(board.transform, "SIMULATION - LABORATOIRE", new Vector3(0f, 2.05f, 0.026f), new Vector2(1.4f, 0.14f), Color.white, 0.12f);
+        TMP_Text title = Kit.Label(board.transform, "LAB SIMULATION", new Vector3(0f, 2.05f, 0.026f), new Vector2(1.4f, 0.14f), Color.white, 0.12f);
         TMP_Text text = Kit.Label(board.transform, "", new Vector3(0f, 1.45f, 0.025f), new Vector2(1.35f, 0.9f), new Color(0.08f, 0.12f, 0.25f), 0.09f);
 
         var buttons = new GameObject("Boutons");
         buttons.transform.SetParent(board.transform, false);
-        Button(buttons, director, ScenarioButton.Workday, "Journée de travail", new Vector3(0f, 1.82f, 0.035f), new Vector3(1.36f, 0.2f, 0.04f), buttonGreen);
-        Kit.Label(buttons.transform, "EXERCICES D'URGENCE", new Vector3(0f, 1.64f, 0.025f), new Vector2(1.3f, 0.08f), new Color(0.1f, 0.25f, 0.55f), 0.06f);
+        Button(buttons, director, ScenarioButton.Workday, "Work day", new Vector3(0f, 1.82f, 0.035f), new Vector3(1.36f, 0.2f, 0.04f), buttonGreen);
+        Kit.Label(buttons.transform, "EMERGENCY DRILLS", new Vector3(0f, 1.64f, 0.025f), new Vector2(1.3f, 0.08f), new Color(0.1f, 0.25f, 0.55f), 0.06f);
 
         for (int i = 0; i <= drills.Count; i++)
         {
             bool random = i == drills.Count;
-            string label = random ? "Au hasard" : drills[i].title;
+            string label = random ? "Random" : drills[i].title;
             Vector3 pos = new Vector3(i % 2 == 0 ? -0.36f : 0.36f, 1.48f - (i / 2) * 0.18f, 0.035f);
             Button(buttons, director, random ? ScenarioButton.RandomDrill : i, label, pos, new Vector3(0.64f, 0.14f, 0.04f), buttonBlue);
         }
@@ -355,12 +356,12 @@ public static partial class SimulationBuilder
         Kit.Box(hood, "Vitre", new Vector3(0f, 2.12f, 0.79f), new Vector3(1.4f, 0.4f, 0.02f), glass, false);
         Kit.Box(hood, "Barre vitre", new Vector3(0f, 1.91f, 0.8f), new Vector3(1.42f, 0.04f, 0.04f), metalGrey, false);
         Kit.Prim(hood, "Gaine", PrimitiveType.Cylinder, new Vector3(0f, 3.5f, 0.35f), new Vector3(0.32f, 0.8f, 0.32f), metalGrey, false);
-        Kit.Label(hood.transform, "HOTTE ASPIRANTE", new Vector3(0f, 2.5f, 0.805f), new Vector2(1.2f, 0.15f), new Color(0.1f, 0.2f, 0.4f), 0.12f);
+        Kit.Label(hood.transform, "FUME HOOD", new Vector3(0f, 2.5f, 0.805f), new Vector2(1.2f, 0.15f), new Color(0.1f, 0.2f, 0.4f), 0.12f);
         Kit.Box(hood, "Néon", new Vector3(0f, 2.24f, 0.4f), new Vector3(1.2f, 0.02f, 0.06f), lampMat, false);
 
         // Protocole affiché au fond de la hotte
         Kit.Label(hood.transform,
-            "PROTOCOLE - NEUTRALISATION\n1. Ventilation EN MARCHE\n2. Verser l'acide HCl\n3. Verser la soude NaOH\n\nINTERDIT : eau de Javel + acide ou ammoniaque\n(dégagement de gaz toxique)",
+            "PROTOCOL - NEUTRALISATION\n1. Ventilation ON\n2. Pour the HCl acid\n3. Pour the NaOH base\n\nFORBIDDEN: bleach + acid or ammonia\n(toxic gas release)",
             new Vector3(0f, 1.5f, 0.065f), new Vector2(1.25f, 0.62f), new Color(0.1f, 0.1f, 0.15f), 0.06f);
 
         // Bécher en verre et son liquide
@@ -402,7 +403,7 @@ public static partial class SimulationBuilder
         Kit.Box(box, "Boîtier", new Vector3(0f, 0f, 0.03f), new Vector3(0.24f, 0.24f, 0.06f), signYellow, false);
         GameObject cap = Kit.Prim(box, "Champignon", PrimitiveType.Cylinder, new Vector3(0f, 0f, 0.075f), new Vector3(0.11f, 0.02f, 0.11f), signRed, false);
         cap.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-        Kit.Label(box.transform, "EXTRACTION\nD'URGENCE", new Vector3(0f, 0.19f, 0.01f), new Vector2(0.3f, 0.1f), Color.black, 0.05f);
+        Kit.Label(box.transform, "EMERGENCY\nEXTRACTION", new Vector3(0f, 0.19f, 0.01f), new Vector2(0.3f, 0.1f), Color.black, 0.05f);
         Kit.Box(box, "Plaque", new Vector3(0f, 0.19f, 0.005f), new Vector3(0.32f, 0.11f, 0.008f), white, false);
         Kit.AddBoxCollider(box, new Vector3(0f, 0.05f, 0.05f), new Vector3(0.3f, 0.4f, 0.12f));
         var button = box.AddComponent<ExtractionButton>();
@@ -413,10 +414,10 @@ public static partial class SimulationBuilder
     {
         GameObject phone = Kit.Group(parent, "Téléphone d'urgence", pos, Quaternion.LookRotation(facing).eulerAngles.y);
         Kit.Box(phone, "Boîtier", new Vector3(0f, 0f, 0.04f), new Vector3(0.3f, 0.45f, 0.08f), signRed, false);
-        Kit.Label(phone.transform, "URGENCE", new Vector3(0f, 0.17f, 0.085f), new Vector2(0.26f, 0.07f), Color.white, 0.06f);
+        Kit.Label(phone.transform, "EMERGENCY", new Vector3(0f, 0.17f, 0.085f), new Vector2(0.26f, 0.07f), Color.white, 0.06f);
         var emergencyPhone = phone.AddComponent<EmergencyPhone>();
 
-        string[,] keys = { { "198", "Protection civile" }, { "190", "SAMU" }, { "197", "Police" } };
+        string[,] keys = { { "198", "Civil Protection" }, { "190", "SAMU" }, { "197", "Police" } };
         for (int i = 0; i < 3; i++)
         {
             GameObject key = Kit.Box(phone, "Touche " + keys[i, 0], new Vector3(0f, 0.07f - i * 0.1f, 0.09f), new Vector3(0.26f, 0.08f, 0.03f), white, true);
@@ -450,7 +451,7 @@ public static partial class SimulationBuilder
         shelf.AddComponent<BlackoutImmune>();
         Kit.Box(shelf, "Tablette", new Vector3(0f, -0.02f, 0.1f), new Vector3(0.35f, 0.02f, 0.2f), metalGrey, true);
         Kit.Box(shelf, "Plaque", new Vector3(0f, 0.2f, 0.005f), new Vector3(0.35f, 0.12f, 0.01f), signGreen, false);
-        Kit.Label(shelf.transform, "LAMPE DE SECOURS", new Vector3(0f, 0.2f, 0.012f), new Vector2(0.32f, 0.08f), Color.white, 0.04f);
+        Kit.Label(shelf.transform, "EMERGENCY LIGHT", new Vector3(0f, 0.2f, 0.012f), new Vector2(0.32f, 0.08f), Color.white, 0.04f);
 
         GameObject lamp = Kit.Group(shelf.transform, "Lampe torche", shelf.transform.TransformPoint(new Vector3(0f, 0.025f, 0.1f)), 0f);
         lamp.transform.rotation = Quaternion.LookRotation(Vector3.Cross(Vector3.up, facing));
@@ -483,14 +484,14 @@ public static partial class SimulationBuilder
         panel.AddComponent<BlackoutImmune>();
         Kit.Box(panel, "Armoire", new Vector3(0f, 0f, 0.12f), new Vector3(1.3f, 1.4f, 0.24f), Kit.Mat("Armoire_Elec", new Color(0.82f, 0.83f, 0.8f), 0.4f), false);
         Kit.Box(panel, "Bandeau", new Vector3(0f, 0.55f, 0.245f), new Vector3(1.2f, 0.16f, 0.005f), signYellow, false);
-        Kit.Label(panel.transform, "TABLEAU GÉNÉRAL BASSE TENSION", new Vector3(0f, 0.55f, 0.25f), new Vector2(1.1f, 0.12f), Color.black, 0.07f);
+        Kit.Label(panel.transform, "MAIN LOW-VOLTAGE PANEL", new Vector3(0f, 0.55f, 0.25f), new Vector2(1.1f, 0.12f), Color.black, 0.07f);
 
         var powerPanel = panel.AddComponent<PowerPanel>();
         Kit.Set(powerPanel, "fault", fault);
         Kit.Set(powerPanel, "toxicCloud", cloud);
         Kit.Set(powerPanel, "gasLeak", gas);
 
-        string[,] breakers = { { "eclairage", "Éclairage", "1" }, { "ventilation", "Ventilation", "0" }, { "prises", "Prises paillasses", "1" } };
+        string[,] breakers = { { "eclairage", "Lighting", "1" }, { "ventilation", "Ventilation", "0" }, { "prises", "Bench sockets", "1" } };
         for (int i = 0; i < 3; i++)
         {
             float x = -0.4f + i * 0.4f;
@@ -526,11 +527,11 @@ public static partial class SimulationBuilder
         GameObject group = Kit.Group(parent, "Produits chimiques", Vector3.zero);
         var bottles = new (Chemical chem, string name, string label, string step, Color band, Color liquid)[]
         {
-            (Chemical.HCl, "Acide chlorhydrique (HCl)", "HCl 1M\nCORROSIF", "prendre_hcl", new Color(0.85f, 0.15f, 0.1f), new Color(0.95f, 0.95f, 0.9f)),
-            (Chemical.Javel, "Eau de Javel (NaClO)", "EAU DE\nJAVEL", "", new Color(0.85f, 0.8f, 0.15f), new Color(0.85f, 0.9f, 0.5f)),
-            (Chemical.NaOH, "Soude (NaOH)", "NaOH 1M\nCORROSIF", "prendre_naoh", new Color(0.15f, 0.35f, 0.85f), new Color(0.9f, 0.92f, 1f)),
-            (Chemical.Ammoniaque, "Ammoniaque (NH3)", "AMMONIAQUE\nNH3", "", new Color(0.55f, 0.25f, 0.7f), new Color(0.9f, 0.9f, 1f)),
-            (Chemical.Ethanol, "Éthanol", "ÉTHANOL\nINFLAMMABLE", "", new Color(0.95f, 0.5f, 0.1f), new Color(0.95f, 0.95f, 0.95f)),
+            (Chemical.HCl, "Hydrochloric acid (HCl)", "HCl 1M\nCORROSIVE", "prendre_hcl", new Color(0.85f, 0.15f, 0.1f), new Color(0.95f, 0.95f, 0.9f)),
+            (Chemical.Javel, "Bleach (NaClO)", "BLEACH", "", new Color(0.85f, 0.8f, 0.15f), new Color(0.85f, 0.9f, 0.5f)),
+            (Chemical.NaOH, "Sodium hydroxide (NaOH)", "NaOH 1M\nCORROSIVE", "prendre_naoh", new Color(0.15f, 0.35f, 0.85f), new Color(0.9f, 0.92f, 1f)),
+            (Chemical.Ammoniaque, "Ammonia (NH3)", "AMMONIA\nNH3", "", new Color(0.55f, 0.25f, 0.7f), new Color(0.9f, 0.9f, 1f)),
+            (Chemical.Ethanol, "Ethanol", "ETHANOL\nFLAMMABLE", "", new Color(0.95f, 0.5f, 0.1f), new Color(0.95f, 0.95f, 0.95f)),
         };
 
         for (int i = 0; i < bottles.Length && i < shelfSlots.Count; i++)
@@ -593,7 +594,7 @@ public static partial class SimulationBuilder
         GameObject box = Kit.Group(parent, "Boîte de gants nitrile", benchTop, 0f);
         Kit.Box(box, "Carton", new Vector3(0f, 0.065f, 0f), new Vector3(0.25f, 0.13f, 0.12f), card, false);
         Kit.Box(box, "Bandeau", new Vector3(0f, 0.04f, 0.0605f), new Vector3(0.25f, 0.035f, 0.002f), nitrile, false);
-        Kit.Label(box.transform, "GANTS NITRILE  -  TAILLE M", new Vector3(0f, 0.04f, 0.062f), new Vector2(0.23f, 0.03f), Color.white, 0.02f);
+        Kit.Label(box.transform, "NITRILE GLOVES  -  SIZE M", new Vector3(0f, 0.04f, 0.062f), new Vector2(0.23f, 0.03f), Color.white, 0.02f);
         Kit.Box(box, "Ouverture", new Vector3(0f, 0.1305f, 0f), new Vector3(0.12f, 0.002f, 0.05f), dark, false);
 
         // Le gant qui dépasse : paume + 4 doigts + pouce
@@ -613,7 +614,7 @@ public static partial class SimulationBuilder
         var item = box.AddComponent<EquipmentItem>();
         var so = new SerializedObject(item);
         so.FindProperty("equipmentId").stringValue = "gants";
-        so.FindProperty("displayName").stringValue = "des gants nitrile";
+        so.FindProperty("displayName").stringValue = "nitrile gloves";
         so.ApplyModifiedPropertiesWithoutUndo();
         Kit.ConnectSelect(box, item.Interact);
         report.Add("Gants : boîte de gants nitrile");
@@ -668,7 +669,7 @@ public static partial class SimulationBuilder
         var item = coat.AddComponent<EquipmentItem>();
         var so = new SerializedObject(item);
         so.FindProperty("equipmentId").stringValue = "blouse";
-        so.FindProperty("displayName").stringValue = "la blouse";
+        so.FindProperty("displayName").stringValue = "the lab coat";
         so.ApplyModifiedPropertiesWithoutUndo();
         Kit.ConnectSelect(coat, item.Interact);
         report.Add("Blouse : blouse blanche sur cintre");
@@ -690,7 +691,7 @@ public static partial class SimulationBuilder
         GameObject post = Kit.Group(point.transform, "Panneau", AssemblyPosition + new Vector3(0f, 0f, 2.3f), 90f);
         Kit.Box(post, "Poteau", new Vector3(0f, 1.1f, 0f), new Vector3(0.06f, 2.2f, 0.06f), dark, false);
         Kit.Box(post, "Plaque", new Vector3(0f, 2.0f, 0.04f), new Vector3(1.0f, 0.5f, 0.02f), signGreen, false);
-        Kit.Label(post.transform, "POINT DE\nRASSEMBLEMENT", new Vector3(0f, 2.0f, 0.055f), new Vector2(0.9f, 0.42f), Color.white, 0.16f);
+        Kit.Label(post.transform, "ASSEMBLY\nPOINT", new Vector3(0f, 2.0f, 0.055f), new Vector2(0.9f, 0.42f), Color.white, 0.16f);
     }
 
     private static void ExitSigns(Transform parent)
@@ -705,9 +706,9 @@ public static partial class SimulationBuilder
 
     private static void ExitSign(Transform parent, Vector3 pos, Vector3 facing)
     {
-        GameObject sign = Kit.Group(parent, "SORTIE", pos, Quaternion.LookRotation(facing).eulerAngles.y);
+        GameObject sign = Kit.Group(parent, "EXIT", pos, Quaternion.LookRotation(facing).eulerAngles.y);
         Kit.Box(sign, "Boîtier", Vector3.zero, new Vector3(0.6f, 0.22f, 0.05f), signGreen, false);
-        Kit.Label(sign.transform, "SORTIE", new Vector3(0f, 0f, 0.03f), new Vector2(0.5f, 0.17f), Color.white, 0.17f);
+        Kit.Label(sign.transform, "EXIT", new Vector3(0f, 0f, 0.03f), new Vector2(0.5f, 0.17f), Color.white, 0.17f);
         Kit.PointLight(sign, new Vector3(0f, -0.25f, 0.25f), new Color(0.3f, 1f, 0.45f), 0.8f, 3f);
     }
 
@@ -794,7 +795,7 @@ public static partial class SimulationBuilder
         Kit.Box(handle, "Barre", new Vector3(0f, 0f, 0.04f), new Vector3(0.025f, 0.02f, 0.12f), signYellow, false);
         Kit.AddBoxCollider(valve, new Vector3(0f, 0.1f, 0.02f), new Vector3(0.18f, 0.22f, 0.2f));
 
-        GameObject leakObject = Kit.Group(parent, "Fuite de gaz", top + Vector3.up * 0.1f);
+        GameObject leakObject = Kit.Group(parent, "Gas leak", top + Vector3.up * 0.1f);
         ParticleSystem cloud = Kit.Particles(leakObject, "Nuage", Vector3.zero, new Vector3(-90f, 0f, 0f),
             7f, 0.35f, 1.0f, 0f, new Color(0.55f, 0.95f, 0.35f, 0.18f), 60f, 0.4f, -0.01f, 400);
         Kit.CloudLook(cloud, 0.6f, 1.4f, 2.2f);
@@ -838,7 +839,7 @@ public static partial class SimulationBuilder
         Kit.Prim(station, "Buse G", PrimitiveType.Cylinder, new Vector3(-0.07f, 1.05f, 0f), new Vector3(0.04f, 0.04f, 0.04f), signGreen, false);
         Kit.Prim(station, "Buse D", PrimitiveType.Cylinder, new Vector3(0.07f, 1.05f, 0f), new Vector3(0.04f, 0.04f, 0.04f), signGreen, false);
         Kit.Box(station, "Plaque", new Vector3(0f, 1.75f, -0.18f), new Vector3(0.55f, 0.25f, 0.02f), signGreen, false);
-        Kit.Label(station.transform, "DOUCHE\nOCULAIRE", new Vector3(0f, 1.75f, -0.165f), new Vector2(0.5f, 0.22f), Color.white, 0.09f);
+        Kit.Label(station.transform, "EYEWASH", new Vector3(0f, 1.75f, -0.165f), new Vector2(0.5f, 0.22f), Color.white, 0.09f);
         ParticleSystem water = Kit.Particles(station, "Eau", new Vector3(0f, 1.06f, 0f), new Vector3(-90f, 0f, 0f),
             0.45f, 1.6f, 0.04f, 120f, new Color(0.7f, 0.85f, 1f, 0.8f), 12f, 0.08f, 1.2f, 300);
 

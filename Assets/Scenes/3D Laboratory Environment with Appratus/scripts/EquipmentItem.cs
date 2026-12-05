@@ -7,12 +7,12 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 public class EquipmentItem : MonoBehaviour, IInteractable
 {
     [SerializeField] private string equipmentId = "lunettes";
-    [SerializeField] private string displayName = "Lunettes";
+    [SerializeField] private string displayName = "safety goggles";
     [SerializeField] private float animDuration = 0.35f;
 
     private bool collected;
 
-    public string Prompt => "E : prendre " + displayName;
+    public string Prompt => "E: take " + displayName;
 
     public void Interact()
     {

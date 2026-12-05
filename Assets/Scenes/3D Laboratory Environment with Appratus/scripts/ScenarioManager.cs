@@ -24,10 +24,10 @@ public class ScenarioManager : MonoBehaviour
 
     [SerializeField] private List<Step> steps = new List<Step>
     {
-        new Step { id = "lunettes", description = "Mettre les lunettes de protection" },
-        new Step { id = "gants",    description = "Enfiler les gants" },
-        new Step { id = "blouse",   description = "Mettre la blouse" },
-        new Step { id = "alarme",   description = "Déclencher l'alarme" }
+        new Step { id = "lunettes", description = "Put on safety goggles" },
+        new Step { id = "gants",    description = "Put on gloves" },
+        new Step { id = "blouse",   description = "Put on the lab coat" },
+        new Step { id = "alarme",   description = "Raise the alarm" }
     };
 
     public UnityEvent onScenarioStarted;
@@ -89,7 +89,7 @@ public class ScenarioManager : MonoBehaviour
         currentIndex = 0;
         ready.Clear();
         ContinuingSession = true;
-        Log("URGENCE : " + definition.title, false);
+        Log("EMERGENCY: " + definition.title, false);
 
         // Les étapes déjà faites (EPI...) sont passées automatiquement
         while (currentIndex < steps.Count && done.Contains(Clean(steps[currentIndex].id))) currentIndex++;
@@ -135,7 +135,7 @@ public class ScenarioManager : MonoBehaviour
     {
         if (!running)
         {
-            onFeedback.Invoke("Choisissez d'abord une urgence sur le panneau");
+            onFeedback.Invoke("First choose an emergency on the board");
             return false;
         }
         if (currentIndex >= steps.Count) return false;
@@ -143,30 +143,30 @@ public class ScenarioManager : MonoBehaviour
         // Action qui ne fait pas partie de cette urgence : pas de pénalité
         if (!HasStep(id))
         {
-            onFeedback.Invoke("Pas utile pour cette urgence");
+            onFeedback.Invoke("Not useful for this emergency");
             return false;
         }
 
         // Bonne action mais pas dans le bon ordre : erreur
         if (Clean(steps[currentIndex].id) != Clean(id))
         {
-            ReportMistake("Mauvaise action ! Ce n'est pas le bon moment");
+            ReportMistake("Wrong action! Not the right time");
             return false;
         }
 
         Log(steps[currentIndex].description, true);
         done.Add(Clean(id));
         currentIndex++;
-        onFeedback.Invoke("Étape réussie");
+        onFeedback.Invoke("Step done");
         onStepCompleted.Invoke();
 
         if (currentIndex >= steps.Count)
         {
             if (Current != null && Current.isWorkday)
-                onFeedback.Invoke("Travail terminé, bon travail !");   // la journée continue
+                onFeedback.Invoke("Work finished, good job!");   // la journée continue
             else
             {
-                onFeedback.Invoke("Mission terminée !");
+                onFeedback.Invoke("Mission complete!");
                 onScenarioFinished.Invoke();
             }
             return true;

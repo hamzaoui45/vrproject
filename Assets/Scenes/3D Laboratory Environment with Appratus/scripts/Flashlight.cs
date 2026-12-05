@@ -8,7 +8,7 @@ public class Flashlight : HandHeldItem
 
     private bool taken;
 
-    public override string Prompt => held ? "E : poser la lampe" : "E : prendre la lampe torche";
+    public override string Prompt => held ? "E: put down the flashlight" : "E: take the flashlight";
 
     private void Start()
     {

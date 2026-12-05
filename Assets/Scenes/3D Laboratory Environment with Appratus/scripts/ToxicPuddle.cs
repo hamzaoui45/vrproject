@@ -69,16 +69,16 @@ public class ToxicPuddle : MonoBehaviour
                                (sm.IsDone("lunettes") && sm.IsDone("gants") && sm.IsDone("blouse"));
         if (!protectedPlayer)
         {
-            sm.ReportMistake("Zone contaminée ! Équipez-vous d'abord");   // compte comme une erreur
+            sm.ReportMistake("Contaminated area! Put on your PPE first");   // compte comme une erreur
         }
         else
-            sm.onFeedback.Invoke("Zone contaminée : vous êtes protégé");
+            sm.onFeedback.Invoke("Contaminated area: you are protected");
     }
 
     private void OnTriggerExit(Collider other)
     {
         if (other.CompareTag("Player"))
-            Debug.Log("Le joueur a quitté la zone contaminée");
+            Debug.Log("The player left the contaminated area");
     }
 
     // Appelée par le kit absorbant quand il touche la flaque

@@ -12,18 +12,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b1c7c2ba3cc271b4ba891377fdb5a69b, type: 3}
   m_Name: 5_PanneElectrique
   m_EditorClassIdentifier: Assembly-CSharp::ScenarioDefinition
-  title: "Panne \xE9lectrique"
-  briefing: "Un appareil fait des \xE9tincelles et le courant saute. Ne touchez pas l'appareil : prenez la lampe torche, coupez les prises au local technique, alertez et \xE9vacuez."
+  title: Power failure
+  briefing: 'A device is sparking and the power trips. Do not touch the device: take the flashlight, cut the sockets in the technical room, raise the alarm and evacuate.'
   hazard: 5
   isWorkday: 0
   timeLimit: 300
   emergencyNumber: 198
   steps:
   - id: lampe
-    description: "Prendre la lampe torche (pr\xE8s de la porte du labo)"
+    description: Take the flashlight (near the lab door)
   - id: couper
-    description: 'Local technique : couper les prises des paillasses'
+    description: 'Technical room: cut the bench sockets'
   - id: alarme
-    description: "D\xE9clencher l'alarme"
+    description: Raise the alarm
   - id: rassemblement
-    description: "\xC9vacuer en suivant les panneaux SORTIE"
+    description: Evacuate following the EXIT signs

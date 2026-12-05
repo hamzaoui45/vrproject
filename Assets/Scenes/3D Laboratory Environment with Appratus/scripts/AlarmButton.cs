@@ -12,7 +12,7 @@ public class AlarmButton : MonoBehaviour, IInteractable
     AudioSource audioSource;
     bool ringing;
 
-    public string Prompt => ringing ? "E : éteindre l'alarme" : "E : déclencher l'alarme";
+    public string Prompt => ringing ? "E: stop the alarm" : "E: raise the alarm";
 
     void Awake()
     {

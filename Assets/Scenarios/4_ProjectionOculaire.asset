@@ -12,18 +12,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b1c7c2ba3cc271b4ba891377fdb5a69b, type: 3}
   m_Name: 4_ProjectionOculaire
   m_EditorClassIdentifier: Assembly-CSharp::ScenarioDefinition
-  title: Projection dans les yeux
-  briefing: "Le technicien a re\xE7u du produit dans les yeux. Guidez-le vers la douche oculaire, rincez, appelez les secours et accompagnez-le dehors."
+  title: Eye splash
+  briefing: The technician got chemicals in his eyes. Guide him to the eyewash, rinse, call for help and walk him outside.
   hazard: 4
   isWorkday: 0
   timeLimit: 240
   emergencyNumber: 190
   steps:
   - id: guider
-    description: Guider le technicien vers la douche oculaire
+    description: Guide the technician to the eyewash
   - id: rincer
-    description: "Rincer ses yeux \xE0 la douche oculaire"
+    description: Rinse his eyes at the eyewash
   - id: appeler
-    description: "Appeler le service d'urgence adapt\xE9"
+    description: Call the right emergency service
   - id: evacuer
-    description: "Accompagner le technicien vers l'ext\xE9rieur"
+    description: Walk the technician outside

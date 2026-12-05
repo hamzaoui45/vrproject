@@ -13,7 +13,7 @@ public class EyewashStation : MonoBehaviour, IInteractable
     private bool rinsing;
 
     public Transform StandPoint => standPoint;
-    public string Prompt => rinsing ? "Rinçage en cours..." : "E : activer la douche oculaire";
+    public string Prompt => rinsing ? "Rinsing..." : "E: turn on the eyewash";
 
     private void Awake()
     {
@@ -37,8 +37,8 @@ public class EyewashStation : MonoBehaviour, IInteractable
         NPCRoam victim = FindVictim();
         bool valid = victim != null && sm != null && sm.IsCurrentStep(stepId);
 
-        if (valid) sm.onFeedback.Invoke("Rinçage des yeux... (15 minutes en réalité)");
-        else if (sm != null && sm.HasStep(stepId)) sm.onFeedback.Invoke("Amenez d'abord le technicien devant la douche");
+        if (valid) sm.onFeedback.Invoke("Rinsing the eyes... (15 minutes in real life)");
+        else if (sm != null && sm.HasStep(stepId)) sm.onFeedback.Invoke("First bring the technician to the eyewash");
 
         yield return new WaitForSeconds(rinseDuration);
 

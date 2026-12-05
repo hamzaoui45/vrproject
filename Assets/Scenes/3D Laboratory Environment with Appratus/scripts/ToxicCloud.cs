@@ -56,7 +56,7 @@ public class ToxicCloud : MonoBehaviour
         {
             active = false;
             if (cloud != null) cloud.Stop();
-            ScenarioManager.Instance?.onFeedback.Invoke("Le gaz toxique a été évacué");
+            ScenarioManager.Instance?.onFeedback.Invoke("The toxic gas has been cleared");
         }
     }
 }

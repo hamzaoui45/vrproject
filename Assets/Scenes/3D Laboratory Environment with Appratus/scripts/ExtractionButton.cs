@@ -8,7 +8,7 @@ public class ExtractionButton : MonoBehaviour, IInteractable
 
     private bool pressed;
 
-    public string Prompt => pressed ? "Extraction d'urgence en marche" : "E : activer l'extraction d'urgence";
+    public string Prompt => pressed ? "Emergency extraction running" : "E: start emergency extraction";
 
     public void Interact()
     {
@@ -18,7 +18,7 @@ public class ExtractionButton : MonoBehaviour, IInteractable
         if (VentilationSystem.Instance != null) VentilationSystem.Instance.SetMode(VentilationSystem.Mode.Boost);
 
         ScenarioManager sm = ScenarioManager.Instance;
-        sm?.onFeedback.Invoke("Extraction d'urgence : ventilation au maximum");
+        sm?.onFeedback.Invoke("Emergency extraction: ventilation at maximum");
         sm?.CompleteWhenCurrent(stepId);
     }
 }

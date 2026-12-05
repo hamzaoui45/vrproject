@@ -5,7 +5,7 @@ public class SparkingDevice : MonoBehaviour, IInteractable
 {
     [SerializeField] private ElectricalFault fault;
 
-    public string Prompt => "E : débrancher l'appareil";
+    public string Prompt => "E: unplug the device";
 
     public void Interact()
     {
@@ -13,8 +13,8 @@ public class SparkingDevice : MonoBehaviour, IInteractable
         if (sm == null) return;
 
         if (fault.Faulty)
-            sm.ReportMistake("Danger d'électrocution ! Coupez d'abord le courant au tableau");
+            sm.ReportMistake("Electrocution danger! Cut the power at the panel first");
         else
-            sm.onFeedback.Invoke("Appareil débranché, sans danger");
+            sm.onFeedback.Invoke("Device unplugged, safe");
     }
 }

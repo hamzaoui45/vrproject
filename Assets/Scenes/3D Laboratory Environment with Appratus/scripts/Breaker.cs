@@ -16,7 +16,7 @@ public class Breaker : MonoBehaviour, IInteractable
 
     public string Id => id;
     public bool On => on;
-    public string Prompt => "E : " + (on ? "couper " : "enclencher ") + label;
+    public string Prompt => "E: " + (on ? "switch off " : "switch on ") + label;
 
     private void Awake()
     {

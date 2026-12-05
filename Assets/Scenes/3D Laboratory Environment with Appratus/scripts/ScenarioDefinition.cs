@@ -8,7 +8,7 @@ public class ScenarioDefinition : ScriptableObject
 {
     public enum Hazard { None, ChemicalSpill, Fire, GasLeak, EyeSplash, Electrical, ToxicRelease }
 
-    public string title = "Nouvelle urgence";
+    public string title = "New emergency";
     [TextArea(2, 5)] public string briefing;
     public Hazard hazard;
     public bool isWorkday;                      // journée de travail normale (pas de chrono, pas d'écran de fin)

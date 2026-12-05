@@ -12,28 +12,28 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b1c7c2ba3cc271b4ba891377fdb5a69b, type: 3}
   m_Name: 1_FuiteChimique
   m_EditorClassIdentifier: Assembly-CSharp::ScenarioDefinition
-  title: Fuite chimique
-  briefing: "Un produit toxique s'est renvers\xE9. Prot\xE9gez-vous avant d'approcher, donnez l'alerte, secourez la victime, contenez la fuite puis \xE9vacuez."
+  title: Chemical spill
+  briefing: A toxic chemical has spilled. Protect yourself before going near, raise the alarm, help the victim, contain the spill, then evacuate.
   hazard: 1
   isWorkday: 0
   timeLimit: 360
   emergencyNumber: 190
   steps:
   - id: lunettes
-    description: Mettre les lunettes de protection
+    description: Put on safety goggles
   - id: gants
-    description: Enfiler les gants
+    description: Put on gloves
   - id: blouse
-    description: Mettre la blouse
+    description: Put on the lab coat
   - id: alarme
-    description: "D\xE9clencher l'alarme"
+    description: Raise the alarm
   - id: secourir
-    description: Secourir le technicien
+    description: Help the technician
   - id: evacuer
-    description: "\xC9vacuer le technicien vers l'ext\xE9rieur"
+    description: Evacuate the technician outside
   - id: appeler
-    description: "Appeler le service d'urgence adapt\xE9"
+    description: Call the right emergency service
   - id: absorber
-    description: Absorber le produit avec le kit
+    description: Absorb the spill with the kit
   - id: rassemblement
-    description: Rejoindre le point de rassemblement
+    description: Go to the assembly point

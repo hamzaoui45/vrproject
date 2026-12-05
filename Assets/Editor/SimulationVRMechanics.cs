@@ -92,7 +92,7 @@ public static partial class SimulationBuilder
                        ObjectSocket.Accepts.ChemicalBottle, station, ringMat, 0.12f, new Vector3(0f, 0.12f, 0f), null);
                 count++;
             }
-            Kit.Label(station.transform, "Posez les flacons sur les supports", new Vector3(0f, 0.86f, 0.808f), new Vector2(0.6f, 0.05f), new Color(0.1f, 0.2f, 0.4f), 0.03f);
+            Kit.Label(station.transform, "Place the bottles on the holders", new Vector3(0f, 0.86f, 0.808f), new Vector2(0.6f, 0.05f), new Color(0.1f, 0.2f, 0.4f), 0.03f);
         }
 
         // 2. Supports muraux des extincteurs (chacun démarre dans le sien)

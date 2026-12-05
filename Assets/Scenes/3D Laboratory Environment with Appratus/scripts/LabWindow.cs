@@ -11,7 +11,7 @@ public class LabWindow : MonoBehaviour, IInteractable
 
     private bool open;
 
-    public string Prompt => open ? "Fenêtre ouverte" : "E : ouvrir la fenêtre";
+    public string Prompt => open ? "Window open" : "E: open the window";
 
     public void Interact()
     {

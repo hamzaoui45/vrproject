@@ -36,7 +36,7 @@ public class GasLeak : MonoBehaviour
         foreach (NPCRoam npc in FindObjectsByType<NPCRoam>(FindObjectsSortMode.None))
             npc.FleeFrom(transform.position);
 
-        ScenarioManager.Instance?.onFeedback.Invoke("Odeur de gaz ! Fuite sur la paillasse");
+        ScenarioManager.Instance?.onFeedback.Invoke("Gas smell! Leak on the bench");
     }
 
     public bool Close()

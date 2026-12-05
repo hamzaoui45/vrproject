@@ -23,9 +23,9 @@ public class MixingStation : MonoBehaviour, IInteractable
     {
         get
         {
-            if (finished) return "Expérience terminée";
-            if (ChemicalBottle.Carried.Count > 0) return "E : verser " + ChemicalBottle.Carried[0].DisplayName;
-            return "Hotte : apportez les produits de la réserve";
+            if (finished) return "Experiment finished";
+            if (ChemicalBottle.Carried.Count > 0) return "E: pour " + ChemicalBottle.Carried[0].DisplayName;
+            return "Fume hood: bring the chemicals from the storeroom";
         }
     }
 
@@ -41,7 +41,7 @@ public class MixingStation : MonoBehaviour, IInteractable
         if (finished) return;
         if (ChemicalBottle.Carried.Count == 0)
         {
-            ScenarioManager.Instance?.onFeedback.Invoke("Allez chercher les produits à la réserve");
+            ScenarioManager.Instance?.onFeedback.Invoke("Get the chemicals from the storeroom");
             return;
         }
         Pour(ChemicalBottle.Carried[0]);
@@ -66,7 +66,7 @@ public class MixingStation : MonoBehaviour, IInteractable
         poured.Add(bottle);
         pourSound.Play();
         SetLevel(poured.Count, bottle.LiquidColor);
-        ScenarioManager.Instance?.onFeedback.Invoke("Vous versez : " + bottle.DisplayName);
+        ScenarioManager.Instance?.onFeedback.Invoke("You pour: " + bottle.DisplayName);
 
         if (poured.Count >= 2) Evaluate();
     }
@@ -89,7 +89,7 @@ public class MixingStation : MonoBehaviour, IInteractable
             finished = true;
             SetLevel(2, new Color(0.75f, 0.9f, 0.2f));
             if (toxicCloud != null) toxicCloud.Release();
-            sm?.ReportMistake("Mélange interdit ! Eau de Javel + acide/ammoniaque = gaz toxique");
+            sm?.ReportMistake("Forbidden mix! Bleach + acid/ammonia = toxic gas");
             if (director != null && toxicScenario != null) director.TriggerEmergency(toxicScenario);
             return;
         }
@@ -100,15 +100,15 @@ public class MixingStation : MonoBehaviour, IInteractable
             finished = true;
             SetLevel(2, new Color(0.85f, 0.92f, 1f));
             if (steam != null) steam.Play();
-            if (!ventilated) sm?.ReportMistake("Manipulation sans ventilation ! Allumez-la au local technique");
-            sm?.onFeedback.Invoke("Neutralisation réussie : HCl + NaOH donne NaCl + eau");
-            sm?.Log("Neutralisation HCl + NaOH réalisée", true);
+            if (!ventilated) sm?.ReportMistake("Working without ventilation! Turn it on in the technical room");
+            sm?.onFeedback.Invoke("Neutralisation done: HCl + NaOH gives NaCl + water");
+            sm?.Log("HCl + NaOH neutralisation done", true);
             sm?.CompleteWhenCurrent(stepId);
             return;
         }
 
         // 3. Autre mélange : erreur de protocole, on recommence
-        sm?.ReportMistake("Mauvais mélange : relisez le protocole sur la hotte");
+        sm?.ReportMistake("Wrong mix: read the protocol on the fume hood");
         Invoke(nameof(ResetMix), 2f);
     }
 
@@ -117,7 +117,7 @@ public class MixingStation : MonoBehaviour, IInteractable
         foreach (ChemicalBottle b in poured) b.ReturnToShelf();
         poured.Clear();
         SetLevel(0, Color.clear);
-        ScenarioManager.Instance?.onFeedback.Invoke("Bécher nettoyé : les flacons sont retournés à la réserve");
+        ScenarioManager.Instance?.onFeedback.Invoke("Beaker cleaned: the bottles went back to the storeroom");
     }
 
     private void SetLevel(int count, Color color)

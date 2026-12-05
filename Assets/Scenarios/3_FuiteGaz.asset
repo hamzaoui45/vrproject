@@ -12,20 +12,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b1c7c2ba3cc271b4ba891377fdb5a69b, type: 3}
   m_Name: 3_FuiteGaz
   m_EditorClassIdentifier: Assembly-CSharp::ScenarioDefinition
-  title: Fuite de gaz
-  briefing: "Une odeur de gaz se r\xE9pand dans le labo. Coupez l'arriv\xE9e de gaz, a\xE9rez, ne provoquez aucune \xE9tincelle, puis \xE9vacuez tout le monde."
+  title: Gas leak
+  briefing: A gas smell is spreading through the lab. Shut off the gas, ventilate, make no sparks, then get everyone out.
   hazard: 3
   isWorkday: 0
   timeLimit: 300
   emergencyNumber: 198
   steps:
   - id: fermer_gaz
-    description: Fermer la vanne de gaz
+    description: Close the gas valve
   - id: aerer
-    description: "Ouvrir la fen\xEAtre pour a\xE9rer"
+    description: Open the window to ventilate
   - id: alarme
-    description: "D\xE9clencher l'alarme"
+    description: Raise the alarm
   - id: appeler
-    description: "Appeler le service d'urgence adapt\xE9"
+    description: Call the right emergency service
   - id: rassemblement
-    description: Rejoindre le point de rassemblement
+    description: Go to the assembly point

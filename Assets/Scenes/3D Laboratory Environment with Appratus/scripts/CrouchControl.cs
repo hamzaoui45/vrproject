@@ -46,7 +46,7 @@ public class CrouchControl : MonoBehaviour
     public void Toggle()
     {
         Crouched = !Crouched;
-        ScenarioManager.Instance?.onFeedback.Invoke(Crouched ? "Accroupi : vous passez sous la fumée" : "Debout");
+        ScenarioManager.Instance?.onFeedback.Invoke(Crouched ? "Crouching: you are below the smoke" : "Standing");
     }
 
     private void LateUpdate()
