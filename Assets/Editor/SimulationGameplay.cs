@@ -580,7 +580,8 @@ public static partial class SimulationBuilder
         }
         Transform room = Kit.Find(RootName).transform;
         BuildGloveBox(room, new Vector3(3.6f, FloorTop + 0.475f, -5.4f));
-        BuildLabCoat(room, new Vector3(5.36f, FloorTop + 1.9f, -5.0f));
+        // Mur ouest du vestiaire : rien d'interactif derrière (l'ancien emplacement était juste derrière le présentoir à badges)
+        BuildLabCoat(room, new Vector3(0.64f, FloorTop + 1.9f, -3.95f), 90f);
     }
 
     // Boîte distributrice de gants nitrile bleus (un gant dépasse de l'ouverture)
@@ -619,12 +620,12 @@ public static partial class SimulationBuilder
     }
 
     // Blouse de labo blanche sur un cintre accroché au mur (face à la pièce)
-    private static void BuildLabCoat(Transform parent, Vector3 hookPos)
+    private static void BuildLabCoat(Transform parent, Vector3 hookPos, float yaw)
     {
         Material cotton = Kit.Mat("Coton_Blanc", new Color(0.96f, 0.96f, 0.95f), 0.08f);
         Material seam = Kit.Mat("Couture_Gris", new Color(0.82f, 0.83f, 0.85f), 0.1f);
 
-        GameObject coat = Kit.Group(parent, "Blouse de laboratoire", hookPos, 270f);   // face vers -X (la pièce)
+        GameObject coat = Kit.Group(parent, "Blouse de laboratoire", hookPos, yaw);   // face vers la pièce
         // Cintre et crochet
         Kit.Prim(coat, "Crochet", PrimitiveType.Cylinder, new Vector3(0f, 0.03f, 0.03f), new Vector3(0.012f, 0.035f, 0.012f), metalGrey, false);
         GameObject hangerL = Kit.Box(coat, "Cintre G", new Vector3(-0.11f, -0.04f, 0.03f), new Vector3(0.24f, 0.015f, 0.015f), wood, false);
