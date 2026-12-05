@@ -34,7 +34,7 @@ public static partial class SimulationBuilder
         doorMetal = Kit.Mat("Porte_Metal", new Color(0.62f, 0.66f, 0.7f), 0.6f, 0.6f);
         doorGlass = Kit.Transparent("Porte_Vitre", new Color(0.75f, 0.88f, 0.95f, 0.35f));
         glass = Kit.Transparent("Verre", new Color(0.85f, 0.93f, 1f, 0.25f));
-        frameMat = Kit.Mat("Cadre", new Color(0.18f, 0.2f, 0.23f), 0.5f, 0.4f);
+        frameMat = Kit.Mat("Cadre", new Color(0.74f, 0.76f, 0.79f), 0.6f, 0.6f);
         ledIdle = Kit.Mat("LED_Attente", new Color(0.9f, 0.5f, 0.1f), 0.8f, 0f, new Color(1.2f, 0.6f, 0.1f));
         ledGreen = Kit.Mat("LED_Vert", new Color(0.1f, 0.9f, 0.2f), 0.8f, 0f, new Color(0.2f, 2f, 0.3f));
         ledRed = Kit.Mat("LED_Rouge", new Color(0.9f, 0.1f, 0.1f), 0.8f, 0f, new Color(2f, 0.1f, 0.1f));
@@ -43,7 +43,7 @@ public static partial class SimulationBuilder
         signYellow = Kit.Mat("Panneau_Jaune", new Color(0.98f, 0.8f, 0.05f), 0.5f);
         signRed = Kit.Mat("Panneau_Rouge", new Color(0.8f, 0.08f, 0.08f), 0.5f);
         white = Kit.Mat("Blanc", new Color(0.93f, 0.93f, 0.93f), 0.5f);
-        dark = Kit.Mat("Noir", new Color(0.07f, 0.07f, 0.08f), 0.4f);
+        dark = Kit.Mat("Noir", new Color(0.33f, 0.35f, 0.38f), 0.45f, 0.3f);
         metalGrey = Kit.Mat("Metal_Gris", new Color(0.55f, 0.57f, 0.6f), 0.6f, 0.7f);
         lockerBlue = Kit.Mat("Casier_Bleu", new Color(0.18f, 0.32f, 0.5f), 0.55f, 0.5f);
         wood = Kit.Mat("Bois", new Color(0.55f, 0.38f, 0.22f), 0.35f);
@@ -233,10 +233,10 @@ public static partial class SimulationBuilder
         root.transform.SetParent(parent, false);
         root.transform.position = position;
         root.transform.rotation = Quaternion.LookRotation(facing);
-        Kit.Box(root, "Boîtier", Vector3.zero, new Vector3(0.1f, 0.15f, 0.03f), dark, false);
+        Kit.Box(root, "Boîtier", Vector3.zero, new Vector3(0.1f, 0.15f, 0.03f), white, false);
         GameObject led = Kit.Box(root, "Voyant", new Vector3(0f, 0.05f, 0.017f), new Vector3(0.05f, 0.012f, 0.005f), ledIdle, false);
         Kit.Box(root, "Zone", new Vector3(0f, -0.015f, 0.016f), new Vector3(0.07f, 0.07f, 0.004f), metalGrey, false);
-        Kit.Label(root.transform, "BADGE", new Vector3(0f, -0.06f, 0.017f), new Vector2(0.08f, 0.02f), Color.white, 0.02f);
+        Kit.Label(root.transform, "BADGE", new Vector3(0f, -0.06f, 0.017f), new Vector2(0.08f, 0.02f), new Color(0.1f, 0.15f, 0.3f), 0.02f);
         Kit.AddBoxCollider(root, Vector3.zero, new Vector3(0.12f, 0.17f, 0.06f));
         Kit.AddBoxCollider(root, new Vector3(0f, 0f, 0.06f), new Vector3(0.22f, 0.25f, 0.16f), true);   // zone où l'on passe le badge (VR)
 
@@ -256,8 +256,20 @@ public static partial class SimulationBuilder
     private static void Fixture(Transform parent, Vector3 floorPos, float intensity, float range)
     {
         GameObject fixture = Kit.Group(parent, "Plafonnier", new Vector3(floorPos.x, 4.22f, floorPos.z));
-        Kit.Box(fixture, "Dalle", Vector3.zero, new Vector3(1.2f, 0.04f, 0.3f), lampMat, false);
-        Kit.Box(fixture, "Cadre", new Vector3(0f, 0.01f, 0f), new Vector3(1.26f, 0.03f, 0.36f), metalGrey, false);
+        GameObject lamp = Kit.Prefab("CeilingLight_Baked", fixture.transform, fixture.transform.position, 0f, Vector3.one);
+        if (lamp != null)
+        {
+            foreach (Light l in lamp.GetComponentsInChildren<Light>()) l.enabled = false;   // notre lumière temps réel éclaire
+            Bounds lb = Kit.Bounds(lamp);
+            if (lb.size.x > 0.01f) lamp.transform.localScale *= 1.2f / Mathf.Max(lb.size.x, lb.size.z);
+            lb = Kit.Bounds(lamp);
+            lamp.transform.position += new Vector3(0f, 4.29f - lb.max.y, 0f);
+        }
+        else
+        {
+            Kit.Box(fixture, "Dalle", Vector3.zero, new Vector3(1.2f, 0.04f, 0.3f), lampMat, false);
+            Kit.Box(fixture, "Cadre", new Vector3(0f, 0.01f, 0f), new Vector3(1.26f, 0.03f, 0.36f), metalGrey, false);
+        }
         Kit.PointLight(fixture, new Vector3(0f, -0.35f, 0f), new Color(1f, 0.97f, 0.92f), intensity, range);
     }
 
@@ -349,8 +361,9 @@ public static partial class SimulationBuilder
     {
         GameObject room = Kit.Group(parent, "Vestiaire", Vector3.zero).gameObject;
 
-        // Rangée de casiers contre le mur sud
-        for (int i = 0; i < 7; i++)
+        // Rangée de casiers contre le mur sud (modèle du pack si importé)
+        if (LockerModels(room.transform)) { }
+        else for (int i = 0; i < 7; i++)
         {
             float x = 1.0f + i * 0.6f;
             GameObject locker = Kit.Group(room.transform, "Casier", new Vector3(x, FloorTop, -7.6f));
@@ -374,6 +387,31 @@ public static partial class SimulationBuilder
         Kit.Box(room, "Miroir", new Vector3(5.36f, 1.5f, -6.8f), new Vector3(0.02f, 1.0f, 0.6f), Kit.Mat("Miroir", new Color(0.8f, 0.85f, 0.9f), 0.98f, 1f), false);
     }
 
+    private static bool LockerModels(Transform parent)
+    {
+        // Le modèle du pack est un bloc de 3 casiers dont les portes regardent +X : on le tourne vers la pièce (+Z)
+        GameObject probe = Model("Locker_Base", parent, new Vector3(3.0f, FloorTop, -7.6f), LockerYaw, 1.9f);
+        if (probe == null) return false;
+        Bounds pb = Kit.Bounds(probe);
+        float width = pb.size.x, depth = pb.size.z;
+        Object.DestroyImmediate(probe);
+
+        int count = Mathf.Clamp(Mathf.FloorToInt(4.4f / width), 1, 6);
+        float z = -8.0f + depth / 2f + 0.03f;                // contre le mur sud
+        for (int i = 0; i < count; i++)
+        {
+            float x = 3.0f + (i - (count - 1) / 2f) * width;
+            GameObject locker = Model("Locker_Base", parent, new Vector3(x, FloorTop, z), LockerYaw, 1.9f);
+            Repaint(locker, "Casier", new Color(0.25f, 0.42f, 0.62f));
+            EnsureColliders(locker);
+        }
+        report.Add("Casiers : " + count + " blocs du pack (" + width.ToString("F2") + " m)");
+        return true;
+    }
+
+    public static float LockerYaw = 270f;
+    public static float ShelfYaw = 0f;
+
     private static readonly List<(Vector3 pos, Vector3 facing)> shelfSlots = new List<(Vector3, Vector3)>();
 
     private static void BuildStorage(Transform parent)
@@ -381,27 +419,35 @@ public static partial class SimulationBuilder
         GameObject room = Kit.Group(parent, "Réserve", Vector3.zero).gameObject;
         shelfSlots.Clear();
 
-        ShelfUnit(room.transform, new Vector3(-2.0f, FloorTop, -7.6f), 0f);
-        ShelfUnit(room.transform, new Vector3(-4.1f, FloorTop, -5.5f), 90f);
+        GameObject south = ShelfUnit(room.transform, new Vector3(-2.0f, FloorTop, -7.6f), 0f);
+        GameObject west = ShelfUnit(room.transform, new Vector3(-4.1f, FloorTop, -5.5f), 90f);
+        Physics.SyncTransforms();
 
-        // Emplacements pour les flacons : étagère à 1,3 m de l'étagère sud (face au nord)
-        for (int i = 0; i < 5; i++)
-            shelfSlots.Add((new Vector3(-2.8f + i * 0.4f, FloorTop + 1.32f, -7.55f), Vector3.forward));
+        // Niveaux réels des tablettes (mesurés sur le modèle)
+        List<float> southLevels = ShelfLevels(south), westLevels = ShelfLevels(west);
+        float bottleLevel = Closest(southLevels, FloorTop + 1.2f);
 
-        // Bidons et flacons de décor sur les autres étagères
+        // Emplacements pour les 5 flacons du protocole : tablette à ~1,2 m de l'étagère sud
+        foreach (Vector3 p in ShelfRow(south, bottleLevel, 5))
+            shelfSlots.Add((p, Vector3.forward));
+
+        // Flacons de décor sur les autres tablettes
         Color[] colors = { new Color(0.9f, 0.9f, 0.9f), new Color(0.4f, 0.25f, 0.12f), new Color(0.2f, 0.4f, 0.75f), new Color(0.85f, 0.85f, 0.4f) };
         string[] names = { "Eau distillée", "Acétone", "Sulfate de cuivre", "Glycérol", "Chlorure de sodium", "Acide citrique" };
         int k = 0;
-        for (int level = 0; level < 3; level++)
+        foreach (float level in southLevels)
         {
-            float y = new[] { 0.32f, 0.82f, 1.82f }[level];
-            for (int i = 0; i < 4; i++)
-            {
-                Decoy(room.transform, new Vector3(-2.75f + i * 0.5f, FloorTop + y, -7.55f), Vector3.forward, colors[k % colors.Length], names[k % names.Length]);
-                Decoy(room.transform, new Vector3(-4.05f, FloorTop + y, -6.25f + i * 0.5f), Vector3.right, colors[(k + 1) % colors.Length], names[(k + 2) % names.Length]);
-                k++;
-            }
+            if (Mathf.Abs(level - bottleLevel) < 0.01f || level > FloorTop + 1.9f) continue;
+            foreach (Vector3 p in ShelfRow(south, level, 4))
+            { Decoy(room.transform, p, Vector3.forward, colors[k % colors.Length], names[k % names.Length]); k++; }
         }
+        foreach (float level in westLevels)
+        {
+            if (level > FloorTop + 1.9f) continue;
+            foreach (Vector3 p in ShelfRow(west, level, 4))
+            { Decoy(room.transform, p, Vector3.right, colors[(k + 1) % colors.Length], names[(k + 2) % names.Length]); k++; }
+        }
+        report.Add("Réserve : tablettes sud " + southLevels.Count + ", ouest " + westLevels.Count);
 
         // Armoire de sécurité pour les inflammables
         GameObject cabinet = Kit.Group(room.transform, "Armoire inflammables", new Vector3(0.0f, FloorTop, -5.0f), 270f);
@@ -413,8 +459,54 @@ public static partial class SimulationBuilder
             "LISEZ L'ÉTIQUETTE AVANT DE PRENDRE UN PRODUIT", signRed, Color.white, 0.1f);
     }
 
+    // Hauteurs des tablettes : on « sonde » le modèle de haut en bas au centre
+    private static List<float> ShelfLevels(GameObject shelf)
+    {
+        var levels = new List<float>();
+        Bounds b = Kit.Bounds(shelf);
+        float y = b.max.y + 0.1f;
+        for (int i = 0; i < 10; i++)
+        {
+            if (!Physics.Raycast(new Vector3(b.center.x, y, b.center.z), Vector3.down, out RaycastHit hit, y - b.min.y + 0.05f, ~0, QueryTriggerInteraction.Ignore)) break;
+            if (!hit.collider.transform.IsChildOf(shelf.transform)) break;
+            levels.Insert(0, hit.point.y);
+            y = hit.point.y - 0.08f;
+        }
+        return levels;
+    }
+
+    private static float Closest(List<float> values, float target)
+    {
+        float best = target, dist = float.MaxValue;
+        foreach (float v in values) if (Mathf.Abs(v - target) < dist) { dist = Mathf.Abs(v - target); best = v; }
+        return best;
+    }
+
+    // Points alignés sur une tablette, le long du grand côté du meuble
+    private static List<Vector3> ShelfRow(GameObject shelf, float level, int count)
+    {
+        var points = new List<Vector3>();
+        Bounds b = Kit.Bounds(shelf);
+        bool alongX = b.size.x >= b.size.z;
+        float min = (alongX ? b.min.x : b.min.z) + 0.12f, max = (alongX ? b.max.x : b.max.z) - 0.12f;
+        for (int i = 0; i < count; i++)
+        {
+            float a = Mathf.Lerp(min, max, (i + 0.5f) / count);
+            Vector3 p = alongX ? new Vector3(a, level, b.center.z) : new Vector3(b.center.x, level, a);
+            points.Add(OnSurface(p, 0.15f));
+        }
+        return points;
+    }
+
     private static GameObject ShelfUnit(Transform parent, Vector3 position, float yaw)
     {
+        GameObject model = Model("Metal_Shelve_Base", parent, position, yaw + ShelfYaw, 2.0f);
+        if (model != null)
+        {
+            EnsureColliders(model);
+            Physics.SyncTransforms();
+            return model;
+        }
         GameObject unit = Kit.Group(parent, "Étagère métallique", position, yaw);
         float w = 2.0f, d = 0.45f;
         foreach (float sx in new[] { -w / 2f, w / 2f })
@@ -460,7 +552,7 @@ public static partial class SimulationBuilder
     // Pales de ventilateur (le Transform "Pales" tourne avec CeilingFan)
     private static Transform FanVisual(GameObject root, float diameter)
     {
-        Kit.Prim(root, "Carter", PrimitiveType.Cylinder, Vector3.zero, new Vector3(diameter, 0.03f, diameter), dark, false);
+        Kit.Prim(root, "Carter", PrimitiveType.Cylinder, Vector3.zero, new Vector3(diameter, 0.03f, diameter), white, false);
         Kit.Prim(root, "Moteur", PrimitiveType.Cylinder, new Vector3(0f, -0.06f, 0f), new Vector3(diameter * 0.22f, 0.06f, diameter * 0.22f), metalGrey, false);
         var blades = new GameObject("Pales");
         blades.transform.SetParent(root.transform, false);
@@ -489,7 +581,7 @@ public static partial class SimulationBuilder
     private static void Plant(Transform parent, Vector3 position)
     {
         GameObject pot = Kit.Group(parent, "Plante", position);
-        Kit.Prim(pot, "Pot", PrimitiveType.Cylinder, new Vector3(0f, 0.22f, 0f), new Vector3(0.4f, 0.22f, 0.4f), dark, true);
+        Kit.Prim(pot, "Pot", PrimitiveType.Cylinder, new Vector3(0f, 0.22f, 0f), new Vector3(0.4f, 0.22f, 0.4f), Kit.Mat("Pot_Terre", new Color(0.72f, 0.42f, 0.28f), 0.3f), true);
         Kit.Prim(pot, "Feuillage", PrimitiveType.Sphere, new Vector3(0f, 0.8f, 0f), new Vector3(0.7f, 0.9f, 0.7f), plant, false);
         Kit.Prim(pot, "Feuillage 2", PrimitiveType.Sphere, new Vector3(0.12f, 1.15f, 0.05f), new Vector3(0.45f, 0.55f, 0.45f), plant, false);
     }

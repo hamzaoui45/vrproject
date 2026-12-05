@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
 // Objet qu'on peut porter en mode clavier/souris : E pour le prendre, E pour le poser.
 // Il se place devant la caméra (enfant de la caméra) et redevient physique quand on le pose.
@@ -13,6 +14,7 @@ public abstract class HandHeldItem : MonoBehaviour, IInteractable
     private CharacterController holder;
 
     public abstract string Prompt { get; }
+    public bool IsHeld => held;
 
     protected virtual void Awake()
     {
@@ -30,6 +32,11 @@ public abstract class HandHeldItem : MonoBehaviour, IInteractable
     {
         Camera cam = Camera.main;
         if (cam == null) return;
+
+        // Clavier : si l'objet est dans un support (socket), on l'en sort d'abord
+        var grab = GetComponent<XRGrabInteractable>();
+        if (grab != null && grab.isSelected && grab.interactionManager != null)
+            grab.interactionManager.CancelInteractableSelection((IXRSelectInteractable)grab);
 
         held = true;
         if (body != null) body.isKinematic = true;
