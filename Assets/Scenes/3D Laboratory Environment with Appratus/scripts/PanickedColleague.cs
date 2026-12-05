@@ -21,6 +21,8 @@ public class PanickedColleague : MonoBehaviour, IInteractable, IEvacuee
     private float walkSpeed;
     private Vector3 home;
     private bool warned;
+    private NPCVoice voice;
+    private float nextShout;
 
     public string DisplayName => displayName;
     public bool MustEvacuate => state != State.Working;
@@ -33,6 +35,7 @@ public class PanickedColleague : MonoBehaviour, IInteractable, IEvacuee
     {
         agent = GetComponent<NavMeshAgent>();
         npcAnimator = GetComponent<NPCAnimator>();
+        voice = GetComponent<NPCVoice>();
         walkSpeed = agent.speed;
         home = transform.position;
     }
@@ -42,6 +45,8 @@ public class PanickedColleague : MonoBehaviour, IInteractable, IEvacuee
         if (state != State.Working) return;
         state = State.Panic;
         RunSomewhere();
+        if (voice != null) voice.Say("panique", true);
+        nextShout = Time.time + Random.Range(5f, 8f);
     }
 
     public void Interact()
@@ -60,6 +65,7 @@ public class PanickedColleague : MonoBehaviour, IInteractable, IEvacuee
         {
             sm.Log("Collègue rassuré et envoyé vers la sortie", true);
             sm.onFeedback.Invoke("Collègue : « D'accord, je sors ! »");
+            if (voice != null) voice.Say("rassure", true);
         }
         timer = 0f;
     }
@@ -67,6 +73,13 @@ public class PanickedColleague : MonoBehaviour, IInteractable, IEvacuee
     private void Update()
     {
         timer += Time.deltaTime;
+
+        // Il crie régulièrement tant qu'on ne l'a pas rassuré
+        if ((state == State.Panic || state == State.Frozen) && voice != null && Time.time >= nextShout)
+        {
+            voice.Say(SmokeLayer.Level > 0.3f ? "fumee" : "panique");
+            nextShout = Time.time + Random.Range(6f, 10f);
+        }
 
         switch (state)
         {
@@ -102,6 +115,7 @@ public class PanickedColleague : MonoBehaviour, IInteractable, IEvacuee
                 {
                     agent.ResetPath();
                     state = State.Safe;
+                    if (voice != null) voice.Say("merci", true);
                 }
                 break;
         }

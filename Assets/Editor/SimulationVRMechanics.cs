@@ -92,18 +92,20 @@ public static partial class SimulationBuilder
                        ObjectSocket.Accepts.ChemicalBottle, station, ringMat, 0.12f, new Vector3(0f, 0.12f, 0f), null);
                 count++;
             }
-            Kit.Label(station.transform, "Posez les flacons\nsur les supports", new Vector3(0f, 0.97f, 0.85f), new Vector2(0.5f, 0.08f), new Color(0.1f, 0.2f, 0.4f), 0.035f);
+            Kit.Label(station.transform, "Posez les flacons sur les supports", new Vector3(0f, 0.86f, 0.808f), new Vector2(0.6f, 0.05f), new Color(0.1f, 0.2f, 0.4f), 0.03f);
         }
 
-        // 2. Support mural de l'extincteur (l'extincteur démarre dedans)
-        if (extinguisher != null && extinguisher.GetComponent<XRGrabInteractable>() != null)
+        // 2. Supports muraux des extincteurs (chacun démarre dans le sien)
+        foreach (FireExtinguisher fe in Kit.All<FireExtinguisher>())
         {
-            bool wasActive = extinguisher.activeSelf;
-            extinguisher.SetActive(true);                 // caché hors incendie : on le mesure visible
-            Bounds b = Kit.Bounds(extinguisher);
-            extinguisher.SetActive(wasActive);
-            Socket(root, "Support extincteur", extinguisher.transform.position, extinguisher.transform.eulerAngles.y,
-                   ObjectSocket.Accepts.FireExtinguisher, null, ringMat, 0.35f, Vector3.up * Mathf.Clamp(b.size.y * 0.5f, 0.25f, 0.4f), extinguisher.GetComponent<XRGrabInteractable>());
+            GameObject ext = fe.gameObject;
+            if (ext.GetComponent<XRGrabInteractable>() == null) continue;
+            bool wasActive = ext.activeSelf;
+            ext.SetActive(true);                 // caché hors incendie : on le mesure visible
+            Bounds b = Kit.Bounds(ext);
+            ext.SetActive(wasActive);
+            Socket(root, "Support " + ext.name.ToLower(), ext.transform.position, ext.transform.eulerAngles.y,
+                   ObjectSocket.Accepts.FireExtinguisher, null, ringMat, 0.35f, Vector3.up * Mathf.Clamp(b.size.y * 0.5f, 0.25f, 0.4f), ext.GetComponent<XRGrabInteractable>());
             count++;
         }
 

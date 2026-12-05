@@ -56,6 +56,7 @@ public static partial class SimulationBuilder
         // ---------- 1. Bâtiment ----------
         ClearLabDoorway();
         BuildBuilding(root);
+        BuildLabEmergencyExit(root);
         Physics.SyncTransforms();
 
         // ---------- 2. Scénarios ----------
@@ -136,6 +137,13 @@ public static partial class SimulationBuilder
         dso.FindProperty("gasLeak").objectReferenceValue = gas;
         dso.FindProperty("electricalFault").objectReferenceValue = fault;
         dso.ApplyModifiedPropertiesWithoutUndo();
+
+        // ---------- Réalisme : CO2, couloir enfumé, fumée, accroupi, voix ----------
+        GameObject co2 = BuildExtinguishers(root, extinguisher);
+        GameObject blocked = BuildBlockedPath(root);
+        WireRealism(director, blocked, co2);
+        BuildSmokeAndCrouch(systems, origin);
+        BuildVoices();
 
         SetupVRHud(taskUI, modeSwitcher);
         TuneMovementAndGrabbing();
@@ -384,6 +392,7 @@ public static partial class SimulationBuilder
         so.FindProperty("toxicScenario").objectReferenceValue = toxic;
         so.FindProperty("fullHeight").floatValue = 0.16f;
         so.ApplyModifiedPropertiesWithoutUndo();
+        DetailHood(hood);
         report.Add("Hotte : " + hood.transform.position.ToString("F1"));
     }
 
@@ -508,6 +517,7 @@ public static partial class SimulationBuilder
             so.FindProperty("ledOff").objectReferenceValue = ledRed;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
+        DetailPowerPanel(panel);
         report.Add("Tableau électrique : " + panel.transform.position.ToString("F1"));
     }
 
@@ -705,6 +715,17 @@ public static partial class SimulationBuilder
         GameObject group = Kit.Group(parent, "Flèches d'évacuation", Vector3.zero);
         group.AddComponent<BlackoutImmune>();
         var placed = new List<Vector3>();
+        {
+            // Passage par l'issue de secours du labo
+            var through = new NavMeshPath();
+            if (NavMesh.SamplePosition(new Vector3(-9f, 0f, LabExitPos.z), out NavMeshHit hc, 1.5f, NavMesh.AllAreas) &&
+                NavMesh.SamplePosition(new Vector3(-14f, 0f, LabExitPos.z), out NavMeshHit hd, 1.5f, NavMesh.AllAreas))
+            {
+                NavMesh.CalculatePath(hc.position, hd.position, NavMesh.AllAreas, through);
+                report.Add("Issue de secours du labo traversable : " + through.status + " (" + through.corners.Length + " points)");
+            }
+            else report.Add("Issue de secours du labo : pas de NavMesh de part et d'autre");
+        }
         foreach (Vector3 from in new[] { new Vector3(-2f, FloorTop, 10f), new Vector3(8.5f, FloorTop, -3f), new Vector3(-7.75f, FloorTop, -5.5f), new Vector3(3f, FloorTop, -5.5f), new Vector3(-2f, FloorTop, -5.5f) })
         {
             if (!NavMesh.SamplePosition(from, out NavMeshHit a, 2f, NavMesh.AllAreas)) continue;
@@ -825,6 +846,7 @@ public static partial class SimulationBuilder
         stand.transform.localPosition = new Vector3(0f, 0f, 0.7f);
 
         Kit.AddBoxCollider(station, new Vector3(0f, 0.8f, 0f), new Vector3(0.45f, 1.6f, 0.45f));
+        DetailEyewash(station);
         var ew = station.AddComponent<EyewashStation>();
         Kit.Set(ew, "water", water);
         Kit.Set(ew, "standPoint", stand.transform);

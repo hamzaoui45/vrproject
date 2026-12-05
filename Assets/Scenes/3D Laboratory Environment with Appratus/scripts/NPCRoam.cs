@@ -103,6 +103,7 @@ public class NPCRoam : MonoBehaviour, IInteractable, IEvacuee
                 }
                 if (sm != null) sm.TryCompleteStep(helpStepId);
                 StartGettingUp();
+                Say("releve", true);
                 break;
 
             case State.Blinded:
@@ -120,6 +121,15 @@ public class NPCRoam : MonoBehaviour, IInteractable, IEvacuee
                 GoToExit(walkSpeed * injuredSpeedMultiplier);
                 break;
         }
+    }
+
+    private NPCVoice voice;
+    private float nextCall;
+
+    private void Say(string key, bool force = false)
+    {
+        if (voice == null) voice = GetComponent<NPCVoice>();
+        if (voice != null) voice.Say(key, force);
     }
 
     private void Awake()
@@ -165,6 +175,13 @@ public class NPCRoam : MonoBehaviour, IInteractable, IEvacuee
 
     private void Update()
     {
+        // Victime : appelle à l'aide de temps en temps
+        if ((state == State.Collapsed || state == State.Blinded) && Time.time >= nextCall)
+        {
+            Say(state == State.Blinded ? "douche" : "aide");
+            nextCall = Time.time + Random.Range(7f, 11f);
+        }
+
         switch (state)
         {
             case State.Patrol:    UpdatePatrol();    break;
@@ -258,6 +275,7 @@ public class NPCRoam : MonoBehaviour, IInteractable, IEvacuee
         timer = 0f;
         if (npcAnimator != null) npcAnimator.PlayWave();
         state = State.Greet;
+        Say("bonjour");
     }
 
     private void UpdateGreet()
@@ -403,6 +421,7 @@ public class NPCRoam : MonoBehaviour, IInteractable, IEvacuee
 
         if (ScenarioManager.Instance != null)
             ScenarioManager.Instance.onFeedback.Invoke("Le technicien a respiré les vapeurs !");
+        Say("vertige", true);
     }
 
     private void UpdateDizzy()
@@ -414,6 +433,8 @@ public class NPCRoam : MonoBehaviour, IInteractable, IEvacuee
         if (npcAnimator != null) npcAnimator.PlayCollapse();
         SetLying(true);
         state = State.Collapsed;
+        Say("aide", true);
+        nextCall = Time.time + 8f;
 
         if (ScenarioManager.Instance != null)
             ScenarioManager.Instance.onFeedback.Invoke("Technicien à terre ! Équipez-vous, alertez, puis secourez-le");
@@ -483,6 +504,7 @@ public class NPCRoam : MonoBehaviour, IInteractable, IEvacuee
     {
         if (!CanReact()) return;
         GoToExit(walkSpeed);
+        Say(FindAnyObjectByType<FireHazard>() != null && FireHazard.AnyBurning ? "feu" : "evacuer", true);
         if (ScenarioManager.Instance != null)
             ScenarioManager.Instance.onFeedback.Invoke("Le technicien évacue le labo");
     }
@@ -513,6 +535,8 @@ public class NPCRoam : MonoBehaviour, IInteractable, IEvacuee
         workTarget = null;
         if (npcAnimator != null) npcAnimator.PlayDizzy();
         state = State.Blinded;
+        Say("yeux", true);
+        nextCall = Time.time + 7f;
 
         if (ScenarioManager.Instance != null)
             ScenarioManager.Instance.onFeedback.Invoke("Le technicien a reçu du produit dans les yeux !");
@@ -553,6 +577,6 @@ public class NPCRoam : MonoBehaviour, IInteractable, IEvacuee
     // Appelée par la douche oculaire à la fin du rinçage
     public void FinishRinse()
     {
-        if (state == State.AtEyewash) state = State.Rinsed;
+        if (state == State.AtEyewash) { state = State.Rinsed; Say("rince", true); }
     }
 }

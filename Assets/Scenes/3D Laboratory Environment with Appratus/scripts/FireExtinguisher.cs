@@ -7,6 +7,22 @@ using UnityEngine.InputSystem;
 // Le jet est un SphereCastAll depuis la buse : s'il touche le feu, le feu diminue.
 public class FireExtinguisher : HandHeldItem
 {
+    public enum Agent { Powder, CO2 }
+
+    [Header("Type et charge")]
+    [SerializeField] private Agent agent = Agent.Powder;
+    [SerializeField] private float capacity = 14f;      // secondes de jet disponibles
+    [SerializeField] private Transform gaugeNeedle;     // aiguille du manomètre (tourne autour de son axe Z local)
+    [SerializeField] private float needleFull = 60f;    // angle de l'aiguille plein
+    [SerializeField] private float needleEmpty = -60f;  // angle vide (zone rouge)
+
+    private float remaining;
+    private bool emptyWarned;
+
+    public Agent Type => agent;
+    public float Charge01 => capacity > 0f ? Mathf.Clamp01(remaining / capacity) : 0f;
+    public string TypeName => agent == Agent.CO2 ? "CO2" : "poudre";
+
     [SerializeField] private Transform nozzle;          // sortie du jet
     [SerializeField] private ParticleSystem spray;
     [SerializeField] private float range = 4f;
@@ -16,11 +32,25 @@ public class FireExtinguisher : HandHeldItem
     private bool spraying;
     private InputAction sprayAction;
 
-    public override string Prompt => held ? "Clic gauche : éteindre   |   E : poser l'extincteur" : "E : prendre l'extincteur";
+    public override string Prompt => held
+        ? "Clic gauche : éteindre (" + Mathf.RoundToInt(Charge01 * 100f) + " %)   |   E : poser"
+        : "E : prendre l'extincteur " + TypeName + (Charge01 <= 0f ? " (VIDE)" : "");
+
+    protected override void Awake()
+    {
+        base.Awake();
+        remaining = capacity;
+        UpdateGauge();
+    }
 
     // Branchées dans l'Inspector sur Activated / Deactivated du XR Grab Interactable
     public void StartSpray()
     {
+        if (remaining <= 0f)
+        {
+            ScenarioManager.Instance?.onFeedback.Invoke("Extincteur " + TypeName + " vide ! Prenez-en un autre");
+            return;
+        }
         spraying = true;
         if (spray != null) spray.Play();
     }
@@ -68,6 +98,23 @@ public class FireExtinguisher : HandHeldItem
     {
         if (!spraying || nozzle == null) return;
 
+        // La charge baisse pendant le jet ; le manomètre suit
+        remaining -= Time.deltaTime;
+        UpdateGauge();
+        if (remaining <= 0f)
+        {
+            remaining = 0f;
+            StopSpray();
+            if (!emptyWarned)
+            {
+                emptyWarned = true;
+                ScenarioManager.Instance?.onFeedback.Invoke(FireHazard.AnyBurning
+                    ? "Extincteur vide ! Prenez l'autre extincteur ou évacuez"
+                    : "Extincteur vide");
+            }
+            return;
+        }
+
         // Le jet part dans la direction avant de la buse (transform.forward).
         // SphereCastAll : on regarde tout ce que le jet traverse (la flaque est aussi un trigger)
         RaycastHit[] hits = Physics.SphereCastAll(nozzle.position, radius, nozzle.forward, range, ~0, QueryTriggerInteraction.Collide);
@@ -76,9 +123,15 @@ public class FireExtinguisher : HandHeldItem
             FireHazard fire = hit.collider.GetComponentInParent<FireHazard>();
             if (fire != null)
             {
-                fire.Spray(power * Time.deltaTime);
+                fire.Spray(power * Time.deltaTime, agent);
                 break;
             }
         }
+    }
+
+    private void UpdateGauge()
+    {
+        if (gaugeNeedle == null) return;
+        gaugeNeedle.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(needleEmpty, needleFull, Charge01));
     }
 }

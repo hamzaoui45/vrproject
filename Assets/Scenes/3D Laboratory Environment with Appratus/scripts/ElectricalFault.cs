@@ -41,7 +41,7 @@ public class ElectricalFault : MonoBehaviour
     {
         // Toutes les lumières de la scène sauf celles marquées BlackoutImmune
         foreach (Light light in FindObjectsByType<Light>(FindObjectsSortMode.None))
-            if (light.enabled && light.GetComponentInParent<BlackoutImmune>() == null) sceneLights.Add(light);
+            if (light.enabled && light.type != LightType.Directional && light.GetComponentInParent<BlackoutImmune>() == null) sceneLights.Add(light);
 
         // Clignotement
         for (float t = 0f; t < flickerDuration; t += 0.12f)
@@ -53,7 +53,7 @@ public class ElectricalFault : MonoBehaviour
 
         // Noir : lumières éteintes, éclairage précalculé et ambiance retirés
         foreach (Light light in sceneLights) light.enabled = false;
-        LightmapSettings.lightmaps = new LightmapData[0];
+        BakedLighting.Off();
         SphericalHarmonicsL2 dark = new SphericalHarmonicsL2();
         dark.AddAmbientLight(darkAmbient);
         RenderSettings.ambientProbe = dark;

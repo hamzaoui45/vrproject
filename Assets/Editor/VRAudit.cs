@@ -30,6 +30,27 @@ public static class VRAudit
         outp.Add("---- sockets");
         foreach (var s in Object.FindObjectsByType<UnityEngine.XR.Interaction.Toolkit.Interactors.XRSocketInteractor>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             outp.Add(Path(s.transform) + " @ " + s.transform.position.ToString("F2") + " start=" + (s.startingSelectedInteractable != null ? s.startingSelectedInteractable.name : "-"));
+        outp.Add("---- extincteurs");
+        foreach (var fe in Object.FindObjectsByType<FireExtinguisher>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            bool was = fe.gameObject.activeSelf; fe.gameObject.SetActive(true);
+            var model = fe.transform.Find("Modèle");
+            string cols = "";
+            foreach (var c in fe.GetComponentsInChildren<Collider>()) cols += " [" + c.name + " " + c.bounds.center.ToString("F2") + (c.isTrigger ? " trig" : "") + "]";
+            var grab = fe.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
+            outp.Add(fe.name + " pivot " + fe.transform.position.ToString("F2") + " modèle " + (model ? model.GetComponentInChildren<Renderer>().bounds.center.ToString("F2") : "-")
+                + " attach " + (grab && grab.attachTransform ? grab.attachTransform.position.ToString("F2") : "pivot") + cols);
+            fe.gameObject.SetActive(was);
+        }
+        outp.Add("---- murs");
+        foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+        {
+            string n = r.gameObject.name.ToLower();
+            if (!(n.StartsWith("wall") || n.Contains("mur") || n.StartsWith("door") || n.Contains("window"))) continue;
+            Bounds b = r.bounds;
+            if (b.min.x > -9.5f && b.max.z < 16f && b.min.z > -0.6f) continue;   // seulement les murs du bord
+            outp.Add(Path(r.transform) + "  min " + b.min.ToString("F2") + " max " + b.max.ToString("F2"));
+        }
         File.WriteAllLines("vr_audit.txt", outp);
         Debug.Log("VR audit written");
     }
