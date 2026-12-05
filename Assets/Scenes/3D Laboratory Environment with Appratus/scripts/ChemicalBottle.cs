@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
 public enum Chemical { HCl, NaOH, Javel, Ammoniaque, Ethanol }
 
@@ -63,6 +64,10 @@ public class ChemicalBottle : MonoBehaviour, IInteractable
     {
         Poured = false;
         Carried.Remove(this);
+        // Sortir le flacon de la main ou du support avant de le replacer
+        var grab = GetComponent<XRGrabInteractable>();
+        if (grab != null && grab.isSelected && grab.interactionManager != null)
+            grab.interactionManager.CancelInteractableSelection((IXRSelectInteractable)grab);
         transform.SetParent(null);
         transform.SetPositionAndRotation(shelfPosition, shelfRotation);
         if (body != null) body.linearVelocity = Vector3.zero;

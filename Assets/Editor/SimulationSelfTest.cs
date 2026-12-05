@@ -4,6 +4,10 @@ using System.Text;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.XR.Interaction.Toolkit;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
 
 // Test automatique en mode Play : on joue les actions du joueur par code et on note ce qui se passe.
 [InitializeOnLoad]
@@ -28,6 +32,7 @@ public static class SimulationSelfTest
     [MenuItem("Tools/VR/Self Test/Mauvais mélange")] public static void Toxic() => Run("toxic");
     [MenuItem("Tools/VR/Self Test/Exercice panne")] public static void Electrical() => Run("electrical");
     [MenuItem("Tools/VR/Self Test/HUD")] public static void Hud() => Run("hud");
+    [MenuItem("Tools/VR/Self Test/Mécanismes VR")] public static void Mechanics() => Run("vr");
 
     private static void Run(string mode)
     {
@@ -58,16 +63,105 @@ public class SelfTestRunner : MonoBehaviour
         sm.onScenarioStarted.AddListener(() => Log("== scénario : " + sm.Current?.title + " (" + sm.Steps.Count + " étapes)"));
         sm.onScenarioFinished.AddListener(() => Log("== SCÉNARIO TERMINÉ"));
         var director = FindAnyObjectByType<ScenarioDirector>();
+        Application.logMessageReceived += (msg, stack, type) =>
+        {
+            if (type == LogType.Error || type == LogType.Exception) Log("   ERREUR CONSOLE : " + msg);
+        };
         Log("Mode test : " + mode + " | caméra : " + (Camera.main ? Camera.main.name : "aucune"));
 
         if (mode == "workday") yield return Workday(director, false);
         else if (mode == "toxic") yield return Workday(director, true);
         else if (mode == "electrical") yield return Electrical(director);
         else if (mode == "hud") yield return Hud(director);
+        else if (mode == "vr") yield return Mechanics(director);
 
         ScreenCapture.CaptureScreenshot("selftest_" + mode + ".png");
         yield return new WaitForSeconds(0.5f);
         Log("FIN DU TEST");
+    }
+
+    // Les 4 mécanismes VR demandés : locomotion, téléportation, saisie, sockets
+    private IEnumerator Mechanics(ScenarioDirector director)
+    {
+        director.StartWorkday();
+        yield return new WaitForSeconds(1f);
+
+        // Locomotion
+        foreach (var name in new[] { "DynamicMoveProvider", "ContinuousTurnProvider", "SnapTurnProvider", "TeleportationProvider" })
+        {
+            MonoBehaviour b = null;
+            foreach (var m in FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None)) if (m.GetType().Name == name) b = m;
+            Log("Locomotion " + name + " : " + (b != null && b.isActiveAndEnabled ? "actif" : "ABSENT"));
+        }
+
+        // Téléportation : on demande un saut vers le point « Vestiaire »
+        var provider = FindAnyObjectByType<TeleportationProvider>();
+        var origin = FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>();
+        Log("Zones de téléportation : " + FindObjectsByType<TeleportationArea>(FindObjectsSortMode.None).Length
+            + " | points : " + FindObjectsByType<TeleportationAnchor>(FindObjectsSortMode.None).Length);
+        TeleportationAnchor target = null;
+        foreach (var a in FindObjectsByType<TeleportationAnchor>(FindObjectsSortMode.None)) if (a.name.Contains("Vestiaire")) target = a;
+        if (provider != null && origin != null && target != null)
+        {
+            Vector3 before = origin.transform.position;
+            provider.QueueTeleportRequest(new TeleportRequest { destinationPosition = target.transform.position, destinationRotation = target.transform.rotation, matchOrientation = MatchOrientation.TargetUpAndForward });
+            yield return new WaitForSeconds(0.5f);
+            Log("Téléportation : " + before.ToString("F1") + " -> " + origin.transform.position.ToString("F1") + " (cible " + target.transform.position.ToString("F1") + ")");
+        }
+
+        // Saisie
+        Log("Objets saisissables (XR Grab) : " + FindObjectsByType<XRGrabInteractable>(FindObjectsSortMode.None).Length);
+
+        // Sockets
+        var manager = FindAnyObjectByType<XRInteractionManager>();
+        foreach (var s in FindObjectsByType<XRSocketInteractor>(FindObjectsSortMode.None))
+            Log("Socket " + s.name + " : " + (s.hasSelection ? "contient " + s.interactablesSelected[0].transform.name : "vide"));
+
+        // Socket de la hotte : poser HCl puis NaOH = neutralisation
+        XRSocketInteractor left = null, right = null;
+        foreach (var s in FindObjectsByType<XRSocketInteractor>(FindObjectsSortMode.None))
+        { if (s.name.Contains("gauche")) left = s; if (s.name.Contains("droite")) right = s; }
+        XRGrabInteractable hcl = null, naoh = null;
+        foreach (var b in FindObjectsByType<ChemicalBottle>(FindObjectsSortMode.None))
+        { if (b.Chemical == Chemical.HCl) hcl = b.GetComponent<XRGrabInteractable>(); if (b.Chemical == Chemical.NaOH) naoh = b.GetComponent<XRGrabInteractable>(); }
+        if (manager != null && left != null && right != null && hcl != null && naoh != null)
+        {
+            manager.SelectEnter((IXRSelectInteractor)left, (IXRSelectInteractable)hcl);
+            yield return new WaitForSeconds(0.5f);
+            manager.SelectEnter((IXRSelectInteractor)right, (IXRSelectInteractable)naoh);
+            yield return new WaitForSeconds(0.5f);
+            Log("Hotte : support gauche " + (left.hasSelection ? "occupé" : "vide") + ", droite " + (right.hasSelection ? "occupé" : "vide")
+                + " | HCl versé " + hcl.GetComponent<ChemicalBottle>().Poured + ", NaOH versé " + naoh.GetComponent<ChemicalBottle>().Poured);
+        }
+        else Log("XX socket de hotte ou flacon introuvable");
+
+        // Extincteur : caché hors incendie, on l'affiche comme le fait le scénario « Incendie »
+        foreach (var fe in Resources.FindObjectsOfTypeAll<FireExtinguisher>())
+            if (fe.gameObject.scene.IsValid() && !fe.gameObject.activeSelf) fe.gameObject.SetActive(true);
+        yield return new WaitForSeconds(1.5f);
+        // Extincteur : on le sort du support puis il y revient
+        XRSocketInteractor bracket = null;
+        foreach (var s in FindObjectsByType<XRSocketInteractor>(FindObjectsSortMode.None)) if (s.name.Contains("extincteur")) bracket = s;
+        if (bracket != null && bracket.hasSelection && manager != null)
+        {
+            var ext = bracket.interactablesSelected[0];
+            manager.SelectExit((IXRSelectInteractor)bracket, ext);
+            Vector3 home = bracket.transform.position;
+            ext.transform.position = home + new Vector3(1.5f, 1f, 0f);       // emporté plus loin
+            yield return new WaitForSeconds(1f);
+            Log("Extincteur retiré : support " + (bracket.hasSelection ? "occupé" : "vide"));
+            ext.transform.position = home + Vector3.up * 0.1f;                // ramené au support
+            yield return new WaitForSeconds(1.5f);
+            Log("Extincteur reposé : support " + (bracket.hasSelection ? "occupé" : "vide"));
+            var eg = ext as XRGrabInteractable;
+            var rb = ext.transform.GetComponent<Rigidbody>();
+            var zone = bracket.GetComponent<SphereCollider>();
+            Log("   diag : survolé " + bracket.interactablesHovered.Count + " | pos " + ext.transform.position.ToString("F2")
+                + " | zone " + bracket.transform.TransformPoint(zone.center).ToString("F2") + " r" + zone.radius
+                + " | couches objet " + eg.interactionLayers.value + " socket " + bracket.interactionLayers.value
+                + " | kinematic " + (rb != null && rb.isKinematic) + " | colliders " + eg.colliders.Count);
+        }
+        yield return new WaitForSeconds(0.5f);
     }
 
     private IEnumerator Workday(ScenarioDirector director, bool wrongMix)

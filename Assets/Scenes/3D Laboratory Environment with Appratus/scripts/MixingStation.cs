@@ -54,6 +54,12 @@ public class MixingStation : MonoBehaviour, IInteractable
         if (bottle != null && !bottle.Poured && !finished) Pour(bottle);
     }
 
+    // VR : flacon posé dans un support (socket) de la hotte
+    public void PourBottle(ChemicalBottle bottle)
+    {
+        if (bottle != null && !bottle.Poured && !finished) Pour(bottle);
+    }
+
     private void Pour(ChemicalBottle bottle)
     {
         bottle.MarkPoured();

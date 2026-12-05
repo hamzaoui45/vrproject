@@ -99,6 +99,8 @@ public static partial class SimulationBuilder
         GameObject fireObject = Kit.Find("Fire Hazard");
         GameObject extinguisher = Kit.Find("Extincteur");
         if (fireObject != null) AddSmoke(fireObject);
+        UpgradeExtinguisher(extinguisher);
+        Decor(root);
         if (alarm != null && alarm.GetComponent<BlackoutImmune>() == null) alarm.gameObject.AddComponent<BlackoutImmune>();
         if (fireObject != null && fireObject.GetComponent<BlackoutImmune>() == null) fireObject.AddComponent<BlackoutImmune>();
 
@@ -137,6 +139,8 @@ public static partial class SimulationBuilder
 
         SetupVRHud(taskUI, modeSwitcher);
         TuneMovementAndGrabbing();
+        BuildTeleportation(root);
+        BuildSockets(root, extinguisher);
 
         // ---------- 11. Manettes VR : sélection = même action que la touche E ----------
         foreach (var b in Kit.All<ScenarioButton>()) Kit.ConnectSelect(b.gameObject, b.Interact);
@@ -271,18 +275,19 @@ public static partial class SimulationBuilder
         Material buttonBlue = Kit.Mat("Bouton", new Color(0.12f, 0.35f, 0.75f), 0.5f, 0f, new Color(0.02f, 0.06f, 0.15f));
         Material buttonGreen = Kit.Mat("Bouton_Vert", new Color(0.1f, 0.55f, 0.25f), 0.5f, 0f, new Color(0.02f, 0.12f, 0.04f));
 
-        Kit.Box(board, "Panneau", new Vector3(0f, 1.5f, 0f), new Vector3(1.5f, 1.3f, 0.04f), dark, true);
+        Kit.Box(board, "Panneau", new Vector3(0f, 1.5f, 0f), new Vector3(1.5f, 1.3f, 0.04f), white, true);
+        Kit.Box(board, "Bandeau", new Vector3(0f, 2.05f, 0.022f), new Vector3(1.5f, 0.2f, 0.005f), signBlue, false);
         Kit.Box(board, "Pied G", new Vector3(-0.6f, 0.42f, -0.02f), new Vector3(0.05f, 0.85f, 0.05f), metalGrey, false);
         Kit.Box(board, "Pied D", new Vector3(0.6f, 0.42f, -0.02f), new Vector3(0.05f, 0.85f, 0.05f), metalGrey, false);
         Kit.Box(board, "Socle", new Vector3(0f, 0.02f, -0.02f), new Vector3(1.4f, 0.04f, 0.4f), metalGrey, false);
 
-        TMP_Text title = Kit.Label(board.transform, "SIMULATION - LABORATOIRE", new Vector3(0f, 2.05f, 0.025f), new Vector2(1.4f, 0.14f), Color.white, 0.12f);
-        TMP_Text text = Kit.Label(board.transform, "", new Vector3(0f, 1.45f, 0.025f), new Vector2(1.35f, 0.9f), new Color(0.92f, 0.92f, 0.92f), 0.09f);
+        TMP_Text title = Kit.Label(board.transform, "SIMULATION - LABORATOIRE", new Vector3(0f, 2.05f, 0.026f), new Vector2(1.4f, 0.14f), Color.white, 0.12f);
+        TMP_Text text = Kit.Label(board.transform, "", new Vector3(0f, 1.45f, 0.025f), new Vector2(1.35f, 0.9f), new Color(0.08f, 0.12f, 0.25f), 0.09f);
 
         var buttons = new GameObject("Boutons");
         buttons.transform.SetParent(board.transform, false);
         Button(buttons, director, ScenarioButton.Workday, "Journée de travail", new Vector3(0f, 1.82f, 0.035f), new Vector3(1.36f, 0.2f, 0.04f), buttonGreen);
-        Kit.Label(buttons.transform, "EXERCICES D'URGENCE", new Vector3(0f, 1.64f, 0.025f), new Vector2(1.3f, 0.08f), new Color(0.7f, 0.8f, 1f), 0.06f);
+        Kit.Label(buttons.transform, "EXERCICES D'URGENCE", new Vector3(0f, 1.64f, 0.025f), new Vector2(1.3f, 0.08f), new Color(0.1f, 0.25f, 0.55f), 0.06f);
 
         for (int i = 0; i <= drills.Count; i++)
         {
@@ -320,7 +325,7 @@ public static partial class SimulationBuilder
         foreach (Vector3 p in new[] { new Vector3(-6.0f, 4.2f, 6.2f), new Vector3(1.0f, 4.2f, 12.8f), new Vector3(4.6f, 4.2f, 10.4f), new Vector3(-7.5f, 4.2f, 12.5f) })
         {
             GameObject fan = Kit.Group(parent, "Extracteur plafond", p);
-            Kit.Prim(fan, "Grille", PrimitiveType.Cylinder, new Vector3(0f, -0.13f, 0f), new Vector3(0.95f, 0.004f, 0.95f), Kit.Transparent("Grille", new Color(0.3f, 0.3f, 0.32f, 0.35f)), false);
+            Kit.Prim(fan, "Grille", PrimitiveType.Cylinder, new Vector3(0f, -0.13f, 0f), new Vector3(0.95f, 0.004f, 0.95f), Kit.Transparent("Grille", new Color(0.85f, 0.86f, 0.88f, 0.3f)), false);
             FanVisual(fan, 0.9f);
         }
         report.Add("4 extracteurs au plafond du labo");
@@ -330,7 +335,7 @@ public static partial class SimulationBuilder
     {
         // Contre le mur ouest de l'entrée du labo, face à la pièce (+X)
         GameObject hood = Kit.Group(parent, "Hotte aspirante", new Vector3(-6.37f, FloorTop, 2.4f), 90f);
-        Material epoxy = Kit.Mat("Plan_Epoxy", new Color(0.12f, 0.13f, 0.15f), 0.6f);
+        Material epoxy = Kit.Mat("Plan_Epoxy", new Color(0.5f, 0.53f, 0.56f), 0.6f);
 
         Kit.Box(hood, "Meuble", new Vector3(0f, 0.45f, 0.4f), new Vector3(1.5f, 0.9f, 0.8f), white, true);
         Kit.Box(hood, "Portes meuble", new Vector3(0f, 0.45f, 0.802f), new Vector3(0.01f, 0.8f, 0.005f), dark, false);
@@ -482,7 +487,7 @@ public static partial class SimulationBuilder
             float x = -0.4f + i * 0.4f;
             GameObject b = Kit.Group(panel.transform, "Disjoncteur " + breakers[i, 1], panel.transform.TransformPoint(new Vector3(x, 0.05f, 0.25f)), 0f);
             b.transform.localRotation = Quaternion.identity;
-            Kit.Box(b, "Socle", new Vector3(0f, 0f, 0f), new Vector3(0.22f, 0.35f, 0.04f), dark, false);
+            Kit.Box(b, "Socle", new Vector3(0f, 0f, 0f), new Vector3(0.22f, 0.35f, 0.04f), white, false);
             var lever = new GameObject("Levier");
             lever.transform.SetParent(b.transform, false);
             lever.transform.localPosition = new Vector3(0f, 0f, 0.03f);
@@ -522,7 +527,8 @@ public static partial class SimulationBuilder
         {
             var b = bottles[i];
             var slot = shelfSlots[i];
-            GameObject bottle = Kit.Group(group.transform, "Flacon " + b.name, slot.pos, Quaternion.LookRotation(slot.facing).eulerAngles.y);
+            Vector3 onShelf = slot.pos;
+            GameObject bottle = Kit.Group(group.transform, "Flacon " + b.name, onShelf, Quaternion.LookRotation(slot.facing).eulerAngles.y);
             Kit.Prim(bottle, "Corps", PrimitiveType.Cylinder, new Vector3(0f, 0.1f, 0f), new Vector3(0.08f, 0.1f, 0.08f),
                 Kit.Mat("Plastique_Blanc", new Color(0.95f, 0.95f, 0.93f), 0.6f), false);
             Kit.Prim(bottle, "Bouchon", PrimitiveType.Cylinder, new Vector3(0f, 0.215f, 0f), new Vector3(0.04f, 0.015f, 0.04f),

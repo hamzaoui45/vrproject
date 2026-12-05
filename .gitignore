@@ -25,3 +25,8 @@
 /selftest_*
 /simulation_build.txt
 /emergency_setup.txt
+/vr_audit.txt
+
+# Pack Asset Store (licence : chaque membre l importe depuis son compte)
+/Assets/White Galaxy Studios/
+/Assets/White Galaxy Studios.meta
