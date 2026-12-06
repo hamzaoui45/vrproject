@@ -148,6 +148,7 @@ public static partial class SimulationBuilder
 
         SetupVRHud(taskUI, modeSwitcher);
         TuneMovementAndGrabbing();
+        TuneInteractionReach();
         BuildTeleportation(root);
         BuildSockets(root, extinguisher);
 

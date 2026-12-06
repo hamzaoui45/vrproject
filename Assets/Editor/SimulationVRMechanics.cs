@@ -148,4 +148,55 @@ public static partial class SimulationBuilder
         so.FindProperty("label").stringValue = name;
         so.ApplyModifiedPropertiesWithoutUndo();
     }
+
+    // ---------- Interaction plus tolérante ----------
+    // Cône de visée plus large, sphère de saisie plus grande, zones de clic agrandies,
+    // et un filtre de ligne de vue pour ne jamais attraper à travers un mur.
+    private static void TuneInteractionReach()
+    {
+        int interactors = 0;
+        foreach (NearFarInteractor nf in Kit.All<NearFarInteractor>())
+        {
+            if (nf.GetComponent<LineOfSightFilter>() == null) nf.gameObject.AddComponent<LineOfSightFilter>();
+            interactors++;
+        }
+        foreach (MonoBehaviour b in Kit.All<MonoBehaviour>())
+        {
+            if (b == null) continue;
+            string type = b.GetType().Name;
+            var so = new SerializedObject(b);
+            if (type == "CurveInteractionCaster")
+            {
+                SetFloat(so, "m_ConeCastAngle", 14f);       // 6° -> 14° : on vise « à peu près »
+                SetFloat(so, "m_SphereCastRadius", 0.15f);
+            }
+            else if (type == "SphereInteractionCaster") SetFloat(so, "m_CastRadius", 0.2f);   // saisie à la main : 10 -> 20 cm
+            else if (type == "PlayerInteractor") SetFloat(so, "range", 3.5f);
+            else continue;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // Petites cibles (lecteurs, interrupteur, vanne, bouton d'extraction...) : zone de clic d'au moins 25 cm
+        int enlarged = 0;
+        foreach (XRSimpleInteractable si in Kit.All<XRSimpleInteractable>())
+        {
+            if (si.GetComponent<PhoneKey>() || si.GetComponent<ScenarioButton>() || si.GetComponent<NPCRoam>() || si.GetComponent<PanickedColleague>()) continue;
+            foreach (BoxCollider box in si.GetComponentsInChildren<BoxCollider>())
+            {
+                if (box.isTrigger || box.GetComponentInParent<XRSimpleInteractable>() != si) continue;
+                Vector3 s = box.transform.lossyScale;
+                Vector3 size = box.size;
+                Vector3 min = new Vector3(0.25f / Mathf.Max(Mathf.Abs(s.x), 0.0001f), 0.25f / Mathf.Max(Mathf.Abs(s.y), 0.0001f), 0.2f / Mathf.Max(Mathf.Abs(s.z), 0.0001f));
+                Vector3 bigger = Vector3.Max(size, min);
+                if (bigger != size) { box.size = bigger; enlarged++; EditorUtility.SetDirty(box); }
+            }
+        }
+        report.Add("Visée tolérante : " + interactors + " mains (cône 14°, ligne de vue), " + enlarged + " zones agrandies");
+    }
+
+    private static void SetFloat(SerializedObject so, string name, float value)
+    {
+        SerializedProperty p = so.FindProperty(name);
+        if (p != null) p.floatValue = value;
+    }
 }
