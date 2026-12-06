@@ -7,7 +7,8 @@ using UnityEngine.InputSystem;
 // Il ne s'occupe pas de l'affichage : il prévient l'UI avec l'événement PromptChanged.
 public class PlayerInteractor : MonoBehaviour
 {
-    [SerializeField] private float range = 3f;
+    [SerializeField] private float range = 3.5f;
+    [SerializeField] private float assistRadius = 0.15f;      // aide à la visée
     [SerializeField] private Transform cam;                   // caméra du joueur
     [SerializeField] private LayerMask interactMask = ~0;     // couches que le rayon peut toucher
 
@@ -51,8 +52,11 @@ public class PlayerInteractor : MonoBehaviour
     {
         current = null;
 
-        if (Physics.Raycast(cam.position, cam.forward, out RaycastHit hit, range, interactMask))
+        // 1. Rayon fin (précis) ; 2. sinon rayon épais : pas besoin de viser au pixel près
+        if (Physics.Raycast(cam.position, cam.forward, out RaycastHit hit, range, interactMask, QueryTriggerInteraction.Ignore))
             current = hit.collider.GetComponentInParent<IInteractable>();
+        if (current == null && Physics.SphereCast(cam.position, assistRadius, cam.forward, out RaycastHit wide, range, interactMask, QueryTriggerInteraction.Ignore))
+            current = wide.collider.GetComponentInParent<IInteractable>();
 
         // On prévient l'UI seulement quand le texte change
         string prompt = current != null ? current.Prompt : null;

@@ -191,6 +191,25 @@ public class SelfTestRunner : MonoBehaviour
         // Saisie
         Log("Objets saisissables (XR Grab) : " + FindObjectsByType<XRGrabInteractable>(FindObjectsSortMode.None).Length);
 
+        // Visée tolérante : le badge est visé depuis l'accueil, la blouse derrière le mur ne l'est pas
+        var los = FindAnyObjectByType<LineOfSightFilter>();
+        if (los != null && origin != null)
+        {
+            origin.transform.position = new Vector3(7.0f, origin.transform.position.y, -5.0f);
+            yield return new WaitForSeconds(0.3f);
+            var nf = los.GetComponent<NearFarInteractor>();
+            var badge = FindAnyObjectByType<BadgeCard>();
+            EquipmentItem coat = null;
+            foreach (var e in FindObjectsByType<EquipmentItem>(FindObjectsSortMode.None)) if (e.name.Contains("Blouse")) coat = e;
+            bool seesBadge = badge != null && los.Process((IXRHoverInteractor)nf, badge.GetComponent<XRBaseInteractable>());
+            bool seesCoat = coat != null && los.Process((IXRHoverInteractor)nf, coat.GetComponent<XRBaseInteractable>());
+            Log("Ligne de vue depuis l'accueil (main " + los.transform.position.ToString("F1") + ") : badge visible " + seesBadge + " | blouse derrière le mur visible " + seesCoat);
+            origin.transform.position = new Vector3(3.0f, origin.transform.position.y, -4.0f);
+            yield return new WaitForSeconds(0.3f);
+            bool coatNear = coat != null && los.Process((IXRHoverInteractor)nf, coat.GetComponent<XRBaseInteractable>());
+            Log("Depuis le vestiaire : blouse visible " + coatNear);
+        }
+
         // Sockets
         var manager = FindAnyObjectByType<XRInteractionManager>();
         foreach (var s in FindObjectsByType<XRSocketInteractor>(FindObjectsSortMode.None))
