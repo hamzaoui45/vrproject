@@ -22,6 +22,8 @@ public static class SimulationLighting
             if (!r.gameObject.scene.IsValid()) continue;
             bool isStatic = IsEnvironment(r.transform);
             StaticEditorFlags flags = isStatic ? StaticEditorFlags.ContributeGI | StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.OccluderStatic : 0;
+            // Objets interactifs : éclairage précalculé oui, fusion des maillages non (pour pouvoir les entourer quand on les vise)
+            if (isStatic && r.GetComponentInParent<XRBaseInteractable>() != null) flags &= ~(StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic);
             GameObjectUtility.SetStaticEditorFlags(r.gameObject, flags);
             if (!isStatic) continue;
             statics++;
