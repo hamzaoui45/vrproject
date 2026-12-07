@@ -146,6 +146,7 @@ public static partial class SimulationBuilder
         BuildVoices();
         EnglishDisplayNames();
 
+        if (taskUI != null) Kit.SetString(taskUI, "barTitle", "TASKS DONE");
         SetupVRHud(taskUI, modeSwitcher);
         TuneMovementAndGrabbing();
         TuneInteractionReach();

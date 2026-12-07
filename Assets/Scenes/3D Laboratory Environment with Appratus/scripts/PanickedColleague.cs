@@ -21,6 +21,9 @@ public class PanickedColleague : MonoBehaviour, IInteractable, IEvacuee
     private float walkSpeed;
     private Vector3 home;
     private bool warned;
+    private float stillTime;
+    private float panicStart;
+    [SerializeField] private float leaveAloneAfter = 40f;   // sans aide, il finit par sortir seul
     private NPCVoice voice;
     private float nextShout;
 
@@ -44,6 +47,7 @@ public class PanickedColleague : MonoBehaviour, IInteractable, IEvacuee
     {
         if (state != State.Working) return;
         state = State.Panic;
+        panicStart = Time.time;
         RunSomewhere();
         if (voice != null) voice.Say("panique", true);
         nextShout = Time.time + Random.Range(5f, 8f);
@@ -54,11 +58,7 @@ public class PanickedColleague : MonoBehaviour, IInteractable, IEvacuee
         if (state != State.Panic && state != State.Frozen) return;
 
         // Rassuré : il marche calmement vers la sortie
-        state = State.Evacuating;
-        agent.speed = walkSpeed * 1.2f;
-        Vector3 target = exitPoint != null ? exitPoint.position + Random.insideUnitSphere * 1.2f : home;
-        if (NavMesh.SamplePosition(target, out NavMeshHit hit, 3f, NavMesh.AllAreas))
-            agent.SetDestination(hit.position);
+        StartEvacuating();
 
         ScenarioManager sm = ScenarioManager.Instance;
         if (sm != null)
@@ -70,6 +70,17 @@ public class PanickedColleague : MonoBehaviour, IInteractable, IEvacuee
         timer = 0f;
     }
 
+    private void StartEvacuating()
+    {
+        state = State.Evacuating;
+        stillTime = 0f;
+        timer = 0f;
+        agent.speed = walkSpeed * 1.2f;
+        Vector3 target = exitPoint != null ? exitPoint.position + Random.insideUnitSphere * 1.2f : home;
+        if (NavMesh.SamplePosition(target, out NavMeshHit hit, 3f, NavMesh.AllAreas))
+            agent.SetDestination(hit.position);
+    }
+
     private void Update()
     {
         timer += Time.deltaTime;
@@ -79,6 +90,15 @@ public class PanickedColleague : MonoBehaviour, IInteractable, IEvacuee
         {
             voice.Say(SmokeLayer.Level > 0.3f ? "fumee" : "panique");
             nextShout = Time.time + Random.Range(6f, 10f);
+        }
+
+        // Personne ne l'a rassuré : au bout d'un moment il trouve la sortie tout seul (noté dans le bilan)
+        if ((state == State.Panic || state == State.Frozen) && Time.time - panicStart > leaveAloneAfter)
+        {
+            ScenarioManager.Instance?.Log("Colleague was left alone and had to find the exit by himself", false);
+            ScenarioManager.Instance?.onFeedback.Invoke("Your colleague found his own way out. Next time, calm him and send him to the exit");
+            StartEvacuating();
+            return;
         }
 
         switch (state)
@@ -111,13 +131,18 @@ public class PanickedColleague : MonoBehaviour, IInteractable, IEvacuee
                 break;
 
             case State.Evacuating:
-                if (HasArrived() || timer > 60f)
+            {
+                Vector3 exit = exitPoint != null ? exitPoint.position : home;
+                bool placed = EvacuationHelper.KeepMoving(agent, exit, ref stillTime);
+                if (!placed && timer > 60f) { EvacuationHelper.PlaceOutside(agent, exit); placed = true; }
+                if (placed || HasArrived())
                 {
                     agent.ResetPath();
                     state = State.Safe;
                     if (voice != null) voice.Say("merci", true);
                 }
                 break;
+            }
         }
     }
 

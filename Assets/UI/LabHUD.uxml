@@ -3,7 +3,7 @@
     <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
         <ui:VisualElement name="task-panel" class="task-panel" picking-mode="Ignore">
             <ui:Label name="timer" class="timer" text="05:00" picking-mode="Ignore" />
-            <ui:ProgressBar name="progress" class="progress" title="TÂCHES TERMINÉES   0/4" low-value="0" high-value="4" value="0" />
+            <ui:ProgressBar name="progress" class="progress" title="TASKS DONE   0/4" low-value="0" high-value="4" value="0" />
             <ui:VisualElement name="task-list" class="task-list" picking-mode="Ignore" />
             <ui:Label name="feedback" class="feedback" text="" picking-mode="Ignore" />
         </ui:VisualElement>

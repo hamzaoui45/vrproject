@@ -483,12 +483,19 @@ public class NPCRoam : MonoBehaviour, IInteractable, IEvacuee
             ScenarioManager.Instance.onFeedback.Invoke("The technician is heading for the exit");
     }
 
+    private float stillTime;
+
     private void UpdateEvacuate()
     {
         timer += Time.deltaTime;
+        Vector3 exit = exitPoint != null ? exitPoint.position : transform.position;
 
-        // Arrivé à la sortie (ou bloqué trop longtemps) : il est en sécurité
-        if (!HasArrived() && timer < 60f) return;
+        // Bloqué en route : nouveau chemin, puis sortie directe (il ne reste jamais dans le labo)
+        bool placed = EvacuationHelper.KeepMoving(agent, exit, ref stillTime);
+        if (!placed && timer >= 60f) { EvacuationHelper.PlaceOutside(agent, exit); placed = true; }
+
+        // Arrivé à la sortie : il est en sécurité
+        if (!placed && !HasArrived()) return;
 
         agent.ResetPath();
         agent.speed = walkSpeed;
