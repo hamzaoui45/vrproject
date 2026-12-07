@@ -186,6 +186,7 @@ public class TaskListUI : MonoBehaviour
 
         progress.highValue = sm.Steps.Count;
         targetValue = done;
+        if (barTitle.Contains("TÂCHES")) barTitle = "TASKS DONE";   // ancienne valeur enregistrée dans la scène
         progress.title = barTitle + "   " + done + "/" + sm.Steps.Count;
     }
 
