@@ -373,8 +373,51 @@ public class SelfTestRunner : MonoBehaviour
             Log("Depuis le vestiaire : blouse visible " + coatNear);
         }
 
-        // Sockets
+        // Saisie réelle avec la main droite (objet physique « velocity tracking ») : l'objet suit la main
         var manager = FindAnyObjectByType<XRInteractionManager>();
+        NearFarInteractor rightHand = null;
+        foreach (var nf2 in FindObjectsByType<NearFarInteractor>(FindObjectsSortMode.None))
+            if (nf2.transform.parent != null && nf2.transform.parent.name.Contains("Right")) rightHand = nf2;
+        var goggles = FindAnyObjectByType<EquipmentItem>();
+        XRGrabInteractable grabbed = null;
+        float bestD = 4f;
+        foreach (var g in FindObjectsByType<XRGrabInteractable>(FindObjectsSortMode.None))
+        {
+            if (rightHand == null || g.GetComponent<Rigidbody>() == null || g.isSelected) continue;
+            float d = Vector3.Distance(g.transform.position, rightHand.transform.position);
+            if (d < bestD) { bestD = d; grabbed = g; }
+        }
+        if (manager != null && rightHand != null && grabbed != null)
+        {
+            // la main est pointée vers l'objet (comme un joueur qui le vise)
+            var cst = rightHand.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactors.Casters.CurveInteractionCaster>();
+            if (cst != null && cst.castOrigin != null) cst.castOrigin.rotation = Quaternion.LookRotation(grabbed.transform.position - cst.castOrigin.position);
+            Vector3 start = grabbed.transform.position;
+            manager.SelectEnter((IXRSelectInteractor)rightHand, (IXRSelectInteractable)grabbed);
+            yield return new WaitForSeconds(1f);
+            float gap = -1f;
+            if (grabbed.isSelected)
+            {
+                Transform attach = rightHand.GetAttachTransform(grabbed);
+                gap = Vector3.Distance(grabbed.GetAttachTransform(rightHand).position, attach.position);
+            }
+            Log("Saisie de « " + grabbed.name + " » : tenu " + grabbed.isSelected + " | mode " + grabbed.movementType + " | écart objet-main " + gap.ToString("F2") + " m | déplacé de " + Vector3.Distance(start, grabbed.transform.position).ToString("F1") + " m");
+            if (grabbed.isSelected) manager.SelectExit((IXRSelectInteractor)rightHand, (IXRSelectInteractable)grabbed);
+            yield return new WaitForSeconds(1f);
+            Log("Lâché : tenu " + grabbed.isSelected + " | tombe/repose à " + grabbed.transform.position.ToString("F2"));
+        }
+        else Log("XX test de saisie impossible");
+
+        // Déplacement : le corps bute contre un mur
+        var body = origin != null ? origin.GetComponent<CharacterController>() : null;
+        if (body != null)
+        {
+            Vector3 p0 = origin.transform.position;
+            for (int i = 0; i < 60; i++) { body.Move(Vector3.left * 0.1f); yield return null; }
+            Log("Marche 6 m vers un mur : avancé de " + Vector3.Distance(p0, origin.transform.position).ToString("F1") + " m (bloqué par le mur si < 6)");
+        }
+
+        // Sockets
         foreach (var s in FindObjectsByType<XRSocketInteractor>(FindObjectsSortMode.None))
             Log("Socket " + s.name + " : " + (s.hasSelection ? "contient " + s.interactablesSelected[0].transform.name : "vide"));
 
@@ -406,12 +449,16 @@ public class SelfTestRunner : MonoBehaviour
         if (bracket != null && bracket.hasSelection && manager != null)
         {
             var ext = bracket.interactablesSelected[0];
-            manager.SelectExit((IXRSelectInteractor)bracket, ext);
             Vector3 home = bracket.transform.position;
-            ext.transform.position = home + new Vector3(1.5f, 1f, 0f);       // emporté plus loin
+            // Comme un joueur : la main droite saisit l'extincteur (il quitte le support)
+            if (origin != null) { origin.transform.position = home + new Vector3(0f, 0f, -1.2f) - Vector3.up * (home.y - origin.transform.position.y); }
+            yield return new WaitForSeconds(0.3f);
+            manager.SelectEnter((IXRSelectInteractor)rightHand, (IXRSelectInteractable)ext);
             yield return new WaitForSeconds(1f);
-            Log("Extincteur retiré : support " + (bracket.hasSelection ? "occupé" : "vide"));
-            ext.transform.position = home + Vector3.up * 0.1f;                // ramené au support
+            Log("Extincteur pris en main : dans la main " + rightHand.IsSelecting((IXRSelectInteractable)ext) + " | support " + (bracket.hasSelection ? "occupé" : "vide"));
+            // On le lâche dans la zone du support : il s'y range
+            manager.SelectExit((IXRSelectInteractor)rightHand, (IXRSelectInteractable)ext);
+            ext.transform.position = bracket.transform.TransformPoint(bracket.GetComponent<SphereCollider>().center);
             yield return new WaitForSeconds(1.5f);
             Log("Extincteur reposé : support " + (bracket.hasSelection ? "occupé" : "vide"));
             var eg = ext as XRGrabInteractable;

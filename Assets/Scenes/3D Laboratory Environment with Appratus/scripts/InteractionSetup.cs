@@ -7,7 +7,6 @@ using UnityEngine.XR.Interaction.Toolkit.Interactors.Casters;
 // Au lancement de la scène (fonctionne sans reconstruire la scène) :
 //  - chaque main VR vise « au centre du rayon », ne traverse pas les murs, et le panneau des tâches
 //    (invisible pour la physique) ne bloque plus le rayon,
-//  - les objets tenus sont physiques : ils ne traversent plus les murs ni les paillasses,
 //  - le joueur VR ne traverse plus les murs / meubles (corps + tête),
 //  - on peut passer une tâche bloquée (avec pénalité),
 //  - les personnages qui avaient un matériau « fil de fer » reçoivent un vrai matériau.
@@ -40,12 +39,13 @@ public static class InteractionSetup
             rigBody = origin.GetComponent<CharacterController>();
         }
 
-        // Objets à saisir : déplacés par la physique (ils butent contre murs et meubles)
+        // Objets à saisir : ils gardent le mode de saisie direct (fiable même pour une saisie à distance :
+        // un objet « physique » tiré vers la main restait coincé contre les étagères), mais ils ne
+        // traversent plus le sol une fois lâchés et ne poussent pas le joueur.
         foreach (XRGrabInteractable grab in Object.FindObjectsByType<XRGrabInteractable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
             Rigidbody rb = grab.GetComponent<Rigidbody>();
             if (rb == null) continue;
-            grab.movementType = XRBaseInteractable.MovementType.VelocityTracking;
             rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
             if (rigBody != null)
