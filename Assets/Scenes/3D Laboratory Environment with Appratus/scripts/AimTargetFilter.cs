@@ -19,7 +19,8 @@ public class AimTargetFilter : MonoBehaviour, IXRTargetFilter
     private void Awake()
     {
         var interactor = GetComponent<XRBaseInteractor>();
-        aim = transform;
+        var caster = GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactors.Casters.CurveInteractionCaster>();
+        aim = caster != null && caster.castOrigin != null ? caster.castOrigin : transform;   // le vrai départ du rayon
         if (interactor != null) interactor.targetFilter = this;
     }
 

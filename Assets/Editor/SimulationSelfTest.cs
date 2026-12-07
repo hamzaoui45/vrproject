@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Collections;
 using System.IO;
 using System.Text;
@@ -33,6 +34,7 @@ public static class SimulationSelfTest
     [MenuItem("Tools/VR/Self Test/Exercice panne")] public static void Electrical() => Run("electrical");
     [MenuItem("Tools/VR/Self Test/HUD")] public static void Hud() => Run("hud");
     [MenuItem("Tools/VR/Self Test/Mécanismes VR")] public static void Mechanics() => Run("vr");
+    [MenuItem("Tools/VR/Self Test/Visee")] public static void Aim() => Run("aim");
     [MenuItem("Tools/VR/Self Test/Incendie réaliste")] public static void Fire() => Run("fire");
 
     private static void Run(string mode)
@@ -76,6 +78,7 @@ public class SelfTestRunner : MonoBehaviour
         else if (mode == "hud") yield return Hud(director);
         else if (mode == "vr") yield return Mechanics(director);
         else if (mode == "fire") yield return Fire(director);
+        else if (mode == "aim") yield return AimTest(director);
 
         ScreenCapture.CaptureScreenshot("selftest_" + mode + ".png");
         yield return new WaitForSeconds(0.5f);
@@ -158,6 +161,86 @@ public class SelfTestRunner : MonoBehaviour
     }
 
     private static Vector3 Flat(Vector3 v) { v.y = 0f; return v; }
+
+    // Visée : la main vise un objet précis ; on vérifie que les filtres le gardent et le classent premier
+    private IEnumerator AimTest(ScenarioDirector director)
+    {
+        director.StartDrill(1);
+        yield return new WaitForSeconds(1f);
+        NearFarInteractor hand = null;
+        foreach (var nf in FindObjectsByType<NearFarInteractor>(FindObjectsSortMode.None))
+            if (nf.transform.parent != null && nf.transform.parent.name.Contains("Right")) hand = nf;
+        if (hand == null) { Log("XX pas de main droite"); yield break; }
+        var los = hand.GetComponent<LineOfSightFilter>();
+        var aimF = hand.GetComponent<AimTargetFilter>();
+        var caster = hand.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactors.Casters.CurveInteractionCaster>();
+        Transform aim = caster != null && caster.castOrigin != null ? caster.castOrigin : hand.transform;
+        Log("Filtres : ligne de vue " + (los != null) + ", visée " + (aimF != null) + " | origine du rayon : " + aim.name);
+
+        var all = new List<IXRInteractable>();
+        foreach (var x in FindObjectsByType<XRBaseInteractable>(FindObjectsSortMode.None))
+            if (!(x is UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation.BaseTeleportationInteractable)) all.Add(x);
+
+        yield return AimCase("Flacon NaOH (étagère, visé d'en dessous)", aim, los, aimF, hand, all, FindBottle(Chemical.NaOH), new Vector3(0f, -0.35f, 0.9f));
+        PhoneKey samu = null; foreach (var k in FindObjectsByType<PhoneKey>(FindObjectsSortMode.None)) if (k.name.Contains("190")) samu = k;
+        yield return AimCase("Touche 190 SAMU (lampe torche à côté)", aim, los, aimF, hand, all, samu, new Vector3(-0.25f, -0.2f, 0.6f));
+        yield return AimCase("Badge (présentoir)", aim, los, aimF, hand, all, FindAnyObjectByType<BadgeCard>(), new Vector3(0.3f, -0.2f, 1.2f));
+        Breaker sockets = null; foreach (var b in FindObjectsByType<Breaker>(FindObjectsSortMode.None)) if (b.name.ToLower().Contains("prise") || b.name.ToLower().Contains("socket")) sockets = b;
+        yield return AimCase("Disjoncteur prises", aim, los, aimF, hand, all, sockets, new Vector3(0.1f, -0.25f, 1.0f));
+
+        // À travers un mur : depuis l'accueil vers la blouse du vestiaire
+        EquipmentItem coat = null; foreach (var e in FindObjectsByType<EquipmentItem>(FindObjectsSortMode.None)) if (e.name.Contains("Blouse")) coat = e;
+        if (coat != null)
+        {
+            aim.position = new Vector3(7.0f, 1.3f, -4.0f);
+            aim.rotation = Quaternion.LookRotation(coat.transform.position - aim.position);
+            bool seen = los.Process((IXRHoverInteractor)hand, coat.GetComponent<XRBaseInteractable>());
+            Log("Blouse visée À TRAVERS le mur depuis l'accueil : acceptée " + seen + " (attendu False)");
+        }
+        yield return null;
+    }
+
+    private Component FindBottle(Chemical c)
+    {
+        foreach (var b in FindObjectsByType<ChemicalBottle>(FindObjectsSortMode.None)) if (b.Chemical == c) return b;
+        return null;
+    }
+
+    // Place l'origine du rayon devant la cible (décalage dans le repère « devant l'objet ») et vise son centre
+    private IEnumerator AimCase(string label, Transform aim, LineOfSightFilter los, AimTargetFilter aimF, NearFarInteractor hand, List<IXRInteractable> all, Component target, Vector3 offset)
+    {
+        if (target == null) { Log("XX " + label + " : introuvable"); yield break; }
+        Bounds b = new Bounds(target.transform.position, Vector3.zero);
+        foreach (var c in target.GetComponentsInChildren<Collider>()) if (!c.isTrigger) b.Encapsulate(c.bounds);
+        Camera cam = Camera.main;
+        // devant l'objet = du côté de la pièce : on part de la direction objet -> centre de la pièce la plus dégagée
+        Vector3 front = target.transform.forward;
+        Vector3 from = b.center + front * offset.z + Vector3.up * offset.y + Vector3.Cross(Vector3.up, front) * offset.x;
+        if (Physics.Linecast(from, b.center, out RaycastHit block) && !block.collider.transform.IsChildOf(target.transform))
+        {
+            front = -front;   // l'avant était contre le mur : on essaie l'autre côté
+            from = b.center + front * offset.z + Vector3.up * offset.y + Vector3.Cross(Vector3.up, front) * offset.x;
+        }
+        aim.position = from;
+        aim.rotation = Quaternion.LookRotation(b.center - from);
+        XRBaseInteractable xi = target.GetComponentInParent<XRBaseInteractable>();
+        bool visible = los == null || los.Process((IXRHoverInteractor)hand, xi);
+        // candidats : tout ce qui est dans un cône de 14° (comme le vrai rayon)
+        var cands = new List<IXRInteractable>();
+        foreach (var x in all)
+        {
+            Vector3 to = ((Component)x).transform.position - from;
+            if (to.magnitude < 6f && Vector3.Angle(aim.forward, to) < 20f && (los == null || los.Process((IXRHoverInteractor)hand, (IXRHoverInteractable)x))) cands.Add(x);
+        }
+        if (!cands.Contains(xi)) cands.Add(xi);
+        var ranked = new List<IXRInteractable>();
+        if (aimF != null) aimF.Process(hand, cands, ranked); else ranked.AddRange(cands);
+        string first = ranked.Count > 0 ? ((Component)ranked[0]).name : "-";
+        string prompt = target.GetComponentInParent<IInteractable>()?.Prompt;
+        Log(label + " : visible " + visible + " | choisi en premier : " + first + (ranked.Count > 0 && ReferenceEquals(ranked[0], xi) ? " (OK)" : " (FAUX, attendu " + target.name + ")")
+            + " | candidats " + cands.Count + " | prompt « " + prompt + " »");
+        yield return null;
+    }
 
     // Les 4 mécanismes VR demandés : locomotion, téléportation, saisie, sockets
     private IEnumerator Mechanics(ScenarioDirector director)
