@@ -35,6 +35,7 @@ public static class SimulationSelfTest
     [MenuItem("Tools/VR/Self Test/HUD")] public static void Hud() => Run("hud");
     [MenuItem("Tools/VR/Self Test/Mécanismes VR")] public static void Mechanics() => Run("vr");
     [MenuItem("Tools/VR/Self Test/Visee")] public static void Aim() => Run("aim");
+    [MenuItem("Tools/VR/Self Test/Passer tache")] public static void Skip() => Run("skip");
     [MenuItem("Tools/VR/Self Test/Incendie réaliste")] public static void Fire() => Run("fire");
 
     private static void Run(string mode)
@@ -79,6 +80,7 @@ public class SelfTestRunner : MonoBehaviour
         else if (mode == "vr") yield return Mechanics(director);
         else if (mode == "fire") yield return Fire(director);
         else if (mode == "aim") yield return AimTest(director);
+        else if (mode == "skip") yield return SkipTest(director);
 
         ScreenCapture.CaptureScreenshot("selftest_" + mode + ".png");
         yield return new WaitForSeconds(0.5f);
@@ -198,6 +200,84 @@ public class SelfTestRunner : MonoBehaviour
             Log("Blouse visée À TRAVERS le mur depuis l'accueil : acceptée " + seen + " (attendu False)");
         }
         yield return null;
+    }
+
+    private IEnumerator SkipTest(ScenarioDirector director)
+    {
+        director.StartDrill(1);
+        yield return new WaitForSeconds(1.5f);
+        var score = FindAnyObjectByType<ScenarioScore>();
+
+        // Panneau des tâches : plus de collider actif
+        int uiCols = 0;
+        foreach (var doc in FindObjectsByType<UnityEngine.UIElements.UIDocument>(FindObjectsSortMode.None))
+            foreach (var c in doc.GetComponentsInChildren<Collider>()) if (c.enabled) uiCols++;
+        Log("Colliders actifs sur le panneau des tâches : " + uiCols + " (attendu 0)");
+        int ui = LayerMask.NameToLayer("UI");
+        foreach (var far in FindObjectsByType<UnityEngine.XR.Interaction.Toolkit.Interactors.Casters.CurveInteractionCaster>(FindObjectsSortMode.None))
+            Log("Rayon " + far.transform.parent.name + " : calque UI ignoré " + ((far.raycastMask.value & (1 << ui)) == 0));
+
+        // Personnages : plus de matériau fil de fer
+        int wire = 0;
+        foreach (var smr in FindObjectsByType<SkinnedMeshRenderer>(FindObjectsSortMode.None))
+            foreach (var m in smr.sharedMaterials) if (m != null && m.shader.name.Contains("SpatialMapping")) wire++;
+        Log("Matériaux fil de fer restants sur les personnages : " + wire + " (attendu 0)");
+
+        // Objets saisissables physiques
+        int vel = 0, tot = 0;
+        foreach (var g in FindObjectsByType<XRGrabInteractable>(FindObjectsSortMode.None))
+            if (g.GetComponent<Rigidbody>() != null) { tot++; if (g.movementType == XRBaseInteractable.MovementType.VelocityTracking) vel++; }
+        Log("Objets tenus physiques (ne traversent plus les murs) : " + vel + "/" + tot);
+
+        // Tête dans un mur : le joueur est repoussé
+        var origin = FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>();
+        if (origin != null && origin.Camera != null)
+        {
+            Transform head = origin.Camera.transform;
+            Vector3 dir = Vector3.zero; float wallDist = 0f;
+            foreach (Vector3 d in new[] { Vector3.forward, Vector3.back, Vector3.left, Vector3.right })
+                if (Physics.Raycast(head.position, d, out RaycastHit h, 6f, ~LayerMask.GetMask("UI", "Ignore Raycast"), QueryTriggerInteraction.Ignore)
+                    && h.collider.attachedRigidbody == null) { dir = d; wallDist = h.distance; break; }
+            if (dir != Vector3.zero)
+            {
+                var cc = origin.GetComponent<CharacterController>();
+                if (cc != null) cc.enabled = false;
+                origin.transform.position += dir * (wallDist + 0.05f);   // la tête 5 cm DANS le mur
+                Physics.SyncTransforms();
+                if (cc != null) cc.enabled = true;
+                yield return null; yield return null; yield return null; yield return null;
+                bool inside = Physics.CheckSphere(head.position, 0.1f, ~LayerMask.GetMask("UI", "Ignore Raycast"), QueryTriggerInteraction.Ignore);
+                Log("Tête poussée dans un mur (" + dir + ") : encore dedans après 4 images " + inside + " (attendu False) | rayon du corps " + (cc != null ? cc.radius.ToString("F2") : "-"));
+                if (cc != null) cc.enabled = false;
+                origin.transform.position -= dir * (wallDist + 0.3f);
+                Physics.SyncTransforms();
+                if (cc != null) cc.enabled = true;
+            }
+            else Log("XX pas de mur trouvé autour du joueur");
+        }
+
+        // Passer des tâches : -15 points chacune, le scénario continue
+        float t0 = Time.time;
+        while (!FireHazard.AnyBurning && Time.time - t0 < 50f) yield return null;
+        var sm = ScenarioManager.Instance;
+        Log("Feu allumé : " + FireHazard.AnyBurning + " | score " + score.Score + " | tâche : " + sm.Steps[sm.CompletedSteps].id);
+        while (sm.CompletedSteps < sm.Steps.Count && sm.Steps[sm.CompletedSteps].id != "eteindre")
+        {
+            string id = sm.Steps[sm.CompletedSteps].id;
+            sm.SkipCurrentStep();
+            Log("Passée : " + id + " -> score " + score.Score + " | passées " + sm.SkippedCount);
+        }
+        int before = FireHazard.BurningCount;
+        sm.SkipCurrentStep();
+        Log("Passée : eteindre -> propagation arrêtée " + FireHazard.SpreadStopped + " | score " + score.Score + " | tâche suivante : " + sm.Steps[sm.CompletedSteps].id);
+        yield return new WaitForSeconds(30f);
+        Log("Foyers avant " + before + " / 30 s après " + FireHazard.BurningCount + " (pas de nouveaux foyers)");
+        var tech = FindAnyObjectByType<NPCRoam>();
+        Vector3 p0 = tech != null ? tech.transform.position : Vector3.zero;
+        sm.SkipCurrentStep();
+        yield return new WaitForSeconds(8f);
+        if (tech != null) Log("Technicien après « secourir » passée : a bougé de " + Vector3.Distance(p0, tech.transform.position).ToString("F1") + " m");
+        Log("Liste : " + sm.CompletedSteps + "/" + sm.Steps.Count + " | score " + score.Score + " | note " + score.Grade);
     }
 
     private Component FindBottle(Chemical c)

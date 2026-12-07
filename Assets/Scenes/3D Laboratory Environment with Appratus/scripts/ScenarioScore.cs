@@ -7,6 +7,7 @@ public class ScenarioScore : MonoBehaviour
     [SerializeField] private float timeLimit = 300f;          // remplacé par celui du scénario choisi
     [SerializeField] private int penaltyPerMistake = 10;
     [SerializeField] private int penaltyPerMinute = 5;
+    [SerializeField] private int penaltyPerSkip = 15;          // tâche passée sans la faire
     public UnityEvent onFinished;
 
     private ScenarioManager sm;
@@ -18,8 +19,10 @@ public class ScenarioScore : MonoBehaviour
     public float Elapsed => elapsed;
     public float Remaining => Mathf.Max(0f, timeLimit - elapsed);
     public int Mistakes => mistakes;
+    public int Skips => sm != null ? sm.SkippedCount : 0;
+    public int PenaltyPerSkip => penaltyPerSkip;
     public bool Success => success;
-    public int Score => Mathf.Clamp(100 - mistakes * penaltyPerMistake - Mathf.FloorToInt(elapsed / 60f) * penaltyPerMinute, 0, 100);
+    public int Score => Mathf.Clamp(100 - mistakes * penaltyPerMistake - Skips * penaltyPerSkip - Mathf.FloorToInt(elapsed / 60f) * penaltyPerMinute, 0, 100);
     public string Grade => Score >= 90 ? "A" : Score >= 75 ? "B" : Score >= 50 ? "C" : "D";
 
     private void Start()

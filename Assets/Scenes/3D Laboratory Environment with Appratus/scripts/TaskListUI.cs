@@ -77,6 +77,7 @@ public class TaskListUI : MonoBehaviour
         if (subscribed) return;
         sm.onScenarioStarted.AddListener(OnScenarioStarted);
         sm.onStepCompleted.AddListener(OnStep);
+        sm.onStepSkipped.AddListener(OnSkipped);
         sm.onFeedback.AddListener(ShowFeedback);
         sm.onScenarioFinished.AddListener(OnFinished);
         if (score != null) score.onFinished.AddListener(ShowResult);
@@ -88,6 +89,7 @@ public class TaskListUI : MonoBehaviour
         if (!subscribed || sm == null) return;
         sm.onScenarioStarted.RemoveListener(OnScenarioStarted);
         sm.onStepCompleted.RemoveListener(OnStep);
+        sm.onStepSkipped.RemoveListener(OnSkipped);
         sm.onFeedback.RemoveListener(ShowFeedback);
         sm.onScenarioFinished.RemoveListener(OnFinished);
         if (score != null) score.onFinished.RemoveListener(ShowResult);
@@ -106,6 +108,17 @@ public class TaskListUI : MonoBehaviour
             rowInstance.Q<Label>("text").text = step.description;
             taskList.Add(rowInstance);
             rows.Add(rowInstance.Q<VisualElement>("row"));
+        }
+
+        // Rappel : on peut passer une tâche bloquée (avec pénalité)
+        if (sm.Steps.Count > 0)
+        {
+            var hint = new Label("Stuck? Hold A / X (keyboard: Backspace) to skip the task: -" + (score != null ? score.PenaltyPerSkip : 15) + " pts");
+            hint.style.fontSize = 11;
+            hint.style.color = new Color(0.8f, 0.8f, 0.8f, 0.85f);
+            hint.style.marginTop = 4;
+            hint.style.whiteSpace = WhiteSpace.Normal;
+            taskList.Add(hint);
         }
     }
 
@@ -157,6 +170,11 @@ public class TaskListUI : MonoBehaviour
         if (sm.Current != null) ShowFeedback(sm.Current.title);
     }
 
+    private void OnSkipped(string id)
+    {
+        Refresh(false);
+    }
+
     private void OnStep()
     {
         Refresh(true);
@@ -179,7 +197,10 @@ public class TaskListUI : MonoBehaviour
             if (finished) row.AddToClassList("done");
             if (current) row.AddToClassList("current");
 
-            row.Q<Label>("text").text = finished ? "<s>" + desc + "</s>" : desc;
+            if (finished && sm.IsSkippedIndex(i))
+                row.Q<Label>("text").text = "<color=#FF9A4D><s>" + desc + "</s>  (skipped)</color>";
+            else
+                row.Q<Label>("text").text = finished ? "<s>" + desc + "</s>" : desc;
 
             if (animate && i == done - 1) Pop(row);
         }
@@ -228,7 +249,7 @@ public class TaskListUI : MonoBehaviour
         int seconds = Mathf.FloorToInt(score.Elapsed);
         resultTitle.text = score.Success ? "MISSION SUCCESS" : "MISSION FAILED";
         resultText.text = "Score: " + score.Score + "/100   Grade: " + score.Grade
-                        + "\nMistakes: " + score.Mistakes
+                        + "\nMistakes: " + score.Mistakes + "   Skipped tasks: " + score.Skips
                         + "   Time: " + (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00");
 
         // Débriefing : chaque action, réussie ou non, avec le moment où elle a eu lieu

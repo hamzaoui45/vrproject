@@ -152,7 +152,40 @@ public class NPCRoam : MonoBehaviour, IInteractable, IEvacuee
     {
         FindPlayer();
         GoToNextPoint();
+        if (ScenarioManager.Instance != null) ScenarioManager.Instance.onStepSkipped.AddListener(OnStepSkipped);
     }
+
+    private void OnDestroy()
+    {
+        if (ScenarioManager.Instance != null) ScenarioManager.Instance.onStepSkipped.RemoveListener(OnStepSkipped);
+    }
+
+    // Le joueur a passé une tâche qui concernait le technicien : il se débrouille seul
+    // (il se relève / se rince puis sort), pour que la suite du scénario reste possible.
+    private void OnStepSkipped(string id)
+    {
+        bool help = id == Clean(helpStepId) || id == Clean(guideStepId) || id == "rincer";
+        bool evacuate = id == Clean(evacuateStepId);
+        if (!help && !evacuate) return;
+
+        if (state == State.Collapsed || state == State.Dizzy)
+        {
+            StartGettingUp();   // il se relève puis part vers la sortie
+            return;
+        }
+        if (state == State.Blinded || state == State.GuidedToEyewash || state == State.AtEyewash)
+        {
+            agent.ResetPath();
+            state = State.Rinsed;
+        }
+        if (evacuate && state != State.Evacuate && state != State.Safe && state != State.GettingUp)
+        {
+            if (npcAnimator != null) npcAnimator.SetInjured(true);
+            GoToExit(walkSpeed * injuredSpeedMultiplier);
+        }
+    }
+
+    private static string Clean(string s) => string.IsNullOrEmpty(s) ? "" : s.Trim().ToLowerInvariant();
 
     // La tête du joueur : la caméra principale (FPS ou casque VR), sinon l'objet tagué Player
     private void FindPlayer()

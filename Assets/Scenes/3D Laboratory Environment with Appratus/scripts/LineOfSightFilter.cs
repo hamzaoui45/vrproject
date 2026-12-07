@@ -52,7 +52,9 @@ public class LineOfSightFilter : MonoBehaviour, IXRHoverFilter, IXRSelectFilter
         if (targetDist < nearDistance) return true;
 
         // Premier obstacle « solide » sur le rayon de visée (on ignore le joueur et les objets interactifs)
-        RaycastHit[] hits = Physics.RaycastAll(origin, dir, maxDistance, ~0, QueryTriggerInteraction.Ignore);
+        // Le panneau des tâches (calque UI) et le joueur (Ignore Raycast) ne sont pas des murs
+        int mask = ~LayerMask.GetMask("UI", "Ignore Raycast");
+        RaycastHit[] hits = Physics.RaycastAll(origin, dir, maxDistance, mask, QueryTriggerInteraction.Ignore);
         float firstWall = float.MaxValue, onTarget = float.MaxValue;
         foreach (RaycastHit h in hits)
         {

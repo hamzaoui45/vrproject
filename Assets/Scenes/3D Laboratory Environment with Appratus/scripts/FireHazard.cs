@@ -31,10 +31,11 @@ public class FireHazard : MonoBehaviour
     // Choisis par le directeur avant l'accident : type du prochain feu et, si électrique, l'appareil qui brûle
     public static FireClass NextClass = FireClass.Solvent;
     public static Vector3? ElectricalSpot;
+    public static bool SpreadStopped;      // tâche « éteindre » passée : le feu ne grandit plus
 
     // Nouvelle partie : on remet l'état partagé à zéro
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { all.Clear(); CurrentClass = FireClass.Solvent; FireStartTime = -1f; NextClass = FireClass.Solvent; ElectricalSpot = null; }
+    private static void ResetStatics() { all.Clear(); CurrentClass = FireClass.Solvent; FireStartTime = -1f; NextClass = FireClass.Solvent; ElectricalSpot = null; SpreadStopped = false; }
 
     private float startHealth;
     private float lightIntensity;
@@ -58,14 +59,25 @@ public class FireHazard : MonoBehaviour
     private void Start()
     {
         if (ScenarioManager.Instance != null)
+        {
             ScenarioManager.Instance.onStepCompleted.AddListener(CheckScenarioStep);
+            ScenarioManager.Instance.onStepSkipped.AddListener(OnSkipped);
+        }
+    }
+
+    private void OnSkipped(string id)
+    {
+        if (id == stepId.Trim().ToLowerInvariant()) SpreadStopped = true;
     }
 
     private void OnDestroy()
     {
         all.Remove(this);
         if (ScenarioManager.Instance != null)
+        {
             ScenarioManager.Instance.onStepCompleted.RemoveListener(CheckScenarioStep);
+            ScenarioManager.Instance.onStepSkipped.RemoveListener(OnSkipped);
+        }
     }
 
     // Branchée dans l'Inspector sur l'événement onBroken de l'erlenmeyer (feu de solvant)
@@ -110,6 +122,7 @@ public class FireHazard : MonoBehaviour
         nextSpread = Time.time + spreadInterval;
         lastSprayed = -100f;
         if (!isSpread && FireStartTime < 0f) FireStartTime = Time.time;
+        if (!isSpread) SpreadStopped = false;
         if (!isSpread && ScenarioManager.Instance != null)
             ScenarioManager.Instance.onFeedback.Invoke(CurrentClass == FireClass.Electrical
                 ? "Electrical fire! Use the CO2 extinguisher, stay low"
@@ -123,7 +136,7 @@ public class FireHazard : MonoBehaviour
         if (Time.time - lastSprayed < 1.5f) { nextSpread = Time.time + spreadInterval * 0.5f; return; }
         if (Time.time < nextSpread) return;
         nextSpread = Time.time + spreadInterval;
-        if (BurningCount < maxFires) Spread();
+        if (BurningCount < maxFires && !SpreadStopped) Spread();
     }
 
     private void Spread()
