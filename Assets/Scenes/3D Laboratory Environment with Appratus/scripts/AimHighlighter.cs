@@ -50,6 +50,16 @@ public class AimHighlighter : MonoBehaviour
         go.SetActive(false);
     }
 
+    private void Update()
+    {
+        // Le panneau des tâches flottant (UI Toolkit dans le monde) a un collider invisible
+        // d'1,3 m devant le joueur : il arrêtait le rayon des manettes. Il n'a pas de bouton -> on l'enlève.
+        if (Time.frameCount % 20 != 0) return;
+        foreach (UnityEngine.UIElements.UIDocument doc in FindObjectsByType<UnityEngine.UIElements.UIDocument>(FindObjectsSortMode.None))
+            foreach (Collider c in doc.GetComponentsInChildren<Collider>())
+                if (c.enabled) c.enabled = false;
+    }
+
     private void LateUpdate()
     {
         NearFarInteractor hand;

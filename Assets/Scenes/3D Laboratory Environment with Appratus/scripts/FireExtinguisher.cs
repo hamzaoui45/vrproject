@@ -39,6 +39,8 @@ public class FireExtinguisher : HandHeldItem
     protected override void Awake()
     {
         base.Awake();
+        capacity = Mathf.Max(capacity, 25f);   // 25 s de jet (14 s c'était trop juste)
+        radius = Mathf.Max(radius, 0.45f);     // jet plus large : plus facile de toucher le feu
         remaining = capacity;
         UpdateGauge();
     }

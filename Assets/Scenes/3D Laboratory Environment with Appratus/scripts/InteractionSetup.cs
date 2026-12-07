@@ -1,22 +1,83 @@
+using Unity.XR.CoreUtils;
 using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 using UnityEngine.XR.Interaction.Toolkit.Interactors.Casters;
 
-// Au lancement de la scène : chaque main VR vise « au centre du rayon », ne traverse pas les murs,
-// et ne déclenche par le toucher que ce qui est vraiment contre la main (10 cm).
-// (Fait au démarrage pour fonctionner même sans reconstruire la scène.)
+// Au lancement de la scène (fonctionne sans reconstruire la scène) :
+//  - chaque main VR vise « au centre du rayon », ne traverse pas les murs, et le panneau des tâches
+//    (invisible pour la physique) ne bloque plus le rayon,
+//  - les objets tenus sont physiques : ils ne traversent plus les murs ni les paillasses,
+//  - le joueur VR ne traverse plus les murs / meubles (corps + tête),
+//  - on peut passer une tâche bloquée (avec pénalité),
+//  - les personnages qui avaient un matériau « fil de fer » reçoivent un vrai matériau.
 public static class InteractionSetup
 {
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Apply()
     {
         if (Object.FindAnyObjectByType<AimHighlighter>() == null) new GameObject("Surbrillance de visée").AddComponent<AimHighlighter>();
+        if (Object.FindAnyObjectByType<SkipTaskInput>() == null) new GameObject("Passer une tâche").AddComponent<SkipTaskInput>();
+
+        int ui = LayerMask.NameToLayer("UI");
         foreach (NearFarInteractor hand in Object.FindObjectsByType<NearFarInteractor>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
             if (hand.GetComponent<LineOfSightFilter>() == null) hand.gameObject.AddComponent<LineOfSightFilter>();
             if (hand.GetComponent<AimTargetFilter>() == null) hand.gameObject.AddComponent<AimTargetFilter>();
             foreach (SphereInteractionCaster near in hand.GetComponentsInChildren<SphereInteractionCaster>(true)) near.castRadius = 0.1f;
-            foreach (CurveInteractionCaster far in hand.GetComponentsInChildren<CurveInteractionCaster>(true)) far.coneCastAngle = 14f;
+            foreach (CurveInteractionCaster far in hand.GetComponentsInChildren<CurveInteractionCaster>(true))
+            {
+                far.coneCastAngle = 14f;
+                if (ui >= 0) far.raycastMask &= ~(1 << ui);   // le rayon passe à travers le panneau des tâches
+            }
+        }
+
+        // Joueur VR : collisions du corps et de la tête
+        CharacterController rigBody = null;
+        foreach (XROrigin origin in Object.FindObjectsByType<XROrigin>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (origin.GetComponent<HeadCollision>() == null) origin.gameObject.AddComponent<HeadCollision>();
+            rigBody = origin.GetComponent<CharacterController>();
+        }
+
+        // Objets à saisir : déplacés par la physique (ils butent contre murs et meubles)
+        foreach (XRGrabInteractable grab in Object.FindObjectsByType<XRGrabInteractable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            Rigidbody rb = grab.GetComponent<Rigidbody>();
+            if (rb == null) continue;
+            grab.movementType = XRBaseInteractable.MovementType.VelocityTracking;
+            rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+            rb.interpolation = RigidbodyInterpolation.Interpolate;
+            if (rigBody != null)
+                foreach (Collider c in grab.GetComponentsInChildren<Collider>(true))
+                    if (!c.isTrigger) Physics.IgnoreCollision(c, rigBody, true);   // l'objet tenu ne pousse pas le joueur
+        }
+
+        FixWireframeCharacters();
+    }
+
+    private static void FixWireframeCharacters()
+    {
+        Shader lit = Shader.Find("Universal Render Pipeline/Lit");
+        if (lit == null) return;
+        foreach (SkinnedMeshRenderer smr in Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            Material[] mats = smr.sharedMaterials;
+            bool changed = false;
+            bool colleague = smr.GetComponentInParent<PanickedColleague>() != null;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                if (mats[i] == null || mats[i].shader == null || !mats[i].shader.name.Contains("SpatialMapping")) continue;
+                var m = new Material(lit) { name = (colleague ? "Collègue" : "Technicien") + " " + i };
+                Color c = colleague ? new Color(0.36f, 0.52f, 0.85f) : new Color(0.86f, 0.88f, 0.9f);   // chemise bleue / blouse blanche
+                if (mats.Length > 1 && i == 1) c = new Color(0.8f, 0.62f, 0.5f);
+                if (mats.Length > 2 && i >= 2) c = new Color(0.22f, 0.22f, 0.26f);
+                m.SetColor("_BaseColor", c);
+                m.SetFloat("_Smoothness", 0.25f);
+                mats[i] = m;
+                changed = true;
+            }
+            if (changed) smr.sharedMaterials = mats;
         }
     }
 }

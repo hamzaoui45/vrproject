@@ -35,6 +35,7 @@ public class ScenarioManager : MonoBehaviour
     public UnityEvent onWrongAction;
     public UnityEvent onScenarioFinished;
     public UnityEvent<string> onFeedback;
+    public UnityEvent<string> onStepSkipped = new UnityEvent<string>();   // id de l'étape passée
 
     private int currentIndex;
     private bool running;
@@ -42,6 +43,10 @@ public class ScenarioManager : MonoBehaviour
     private readonly HashSet<string> done = new HashSet<string>();
     private readonly HashSet<string> ready = new HashSet<string>();   // actions déjà faites, validées à leur tour
     private readonly List<LogEntry> history = new List<LogEntry>();
+    private readonly HashSet<int> skippedIndexes = new HashSet<int>();
+
+    public int SkippedCount { get; private set; }
+    public bool IsSkippedIndex(int index) => skippedIndexes.Contains(index);
 
     public int CompletedSteps => currentIndex;
     public IReadOnlyList<Step> Steps => steps;
@@ -75,6 +80,8 @@ public class ScenarioManager : MonoBehaviour
         done.Clear();
         ready.Clear();
         history.Clear();
+        skippedIndexes.Clear();
+        SkippedCount = 0;
         startTime = Time.time;
         running = true;
         onScenarioStarted.Invoke();
@@ -88,6 +95,7 @@ public class ScenarioManager : MonoBehaviour
         steps = new List<Step>(definition.steps);
         currentIndex = 0;
         ready.Clear();
+        skippedIndexes.Clear();
         ContinuingSession = true;
         Log("EMERGENCY: " + definition.title, false);
 
@@ -158,6 +166,30 @@ public class ScenarioManager : MonoBehaviour
         done.Add(Clean(id));
         currentIndex++;
         onFeedback.Invoke("Step done");
+        Advance();
+        return true;
+    }
+
+    // Le joueur passe la tâche en cours (bloqué, extincteur vide...) : elle compte comme ratée
+    // (pénalité de score) mais le scénario continue avec la tâche suivante.
+    public bool SkipCurrentStep()
+    {
+        if (!running || currentIndex >= steps.Count) return false;
+        Step step = steps[currentIndex];
+        Log("SKIPPED: " + step.description, false);
+        done.Add(Clean(step.id));
+        skippedIndexes.Add(currentIndex);
+        SkippedCount++;
+        currentIndex++;
+        onFeedback.Invoke("Task skipped (penalty): " + step.description);
+        onStepSkipped.Invoke(Clean(step.id));
+        Advance();
+        return true;
+    }
+
+    // Après une étape validée ou passée : fin du scénario, ou étape suivante déjà faite en avance
+    private void Advance()
+    {
         onStepCompleted.Invoke();
 
         if (currentIndex >= steps.Count)
@@ -169,12 +201,11 @@ public class ScenarioManager : MonoBehaviour
                 onFeedback.Invoke("Mission complete!");
                 onScenarioFinished.Invoke();
             }
-            return true;
+            return;
         }
 
         // L'étape suivante a peut-être déjà été faite en avance
         if (ready.Contains(Clean(steps[currentIndex].id))) TryCompleteStep(steps[currentIndex].id);
-        return true;
     }
 
     // Erreur de sécurité : message en rouge, pénalité de score et ligne dans le débriefing

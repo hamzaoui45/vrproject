@@ -62,6 +62,22 @@ public class BadgeReader : MonoBehaviour, IInteractable
         Accept();
     }
 
+    private void Start()
+    {
+        if (ScenarioManager.Instance != null) ScenarioManager.Instance.onStepSkipped.AddListener(OnSkipped);
+    }
+
+    private void OnDestroy()
+    {
+        if (ScenarioManager.Instance != null) ScenarioManager.Instance.onStepSkipped.RemoveListener(OnSkipped);
+    }
+
+    // Tâche « badger » passée : la porte s'ouvre quand même pour ne pas bloquer la suite
+    private void OnSkipped(string id)
+    {
+        if (!string.IsNullOrEmpty(stepId) && id == stepId.Trim().ToLowerInvariant()) Accept();
+    }
+
     private void Accept()
     {
         okSound.Play();
