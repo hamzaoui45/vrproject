@@ -39,6 +39,8 @@ public class AimTargetFilter : MonoBehaviour, IXRTargetFilter
             float dist = to.magnitude;
             float score = dist < touchDistance ? -100f + dist                      // tenu / touché
                         : Vector3.Angle(dir, to) + dist * 0.3f;                    // angle au centre du rayon, puis distance
+            // Cible « collante » : celle déjà visée garde l'avantage (pas de clignotement si la main tremble)
+            if (interactor is XRBaseInteractor xb && t is IXRHoverInteractable h && xb.IsHovering(h)) score -= 4f;
             scored.Add((t, score));
         }
         scored.Sort((a, b) => a.score.CompareTo(b.score));

@@ -10,6 +10,7 @@ public static class InteractionSetup
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Apply()
     {
+        if (Object.FindAnyObjectByType<AimHighlighter>() == null) new GameObject("Surbrillance de visée").AddComponent<AimHighlighter>();
         foreach (NearFarInteractor hand in Object.FindObjectsByType<NearFarInteractor>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
             if (hand.GetComponent<LineOfSightFilter>() == null) hand.gameObject.AddComponent<LineOfSightFilter>();

@@ -17,6 +17,7 @@ public class PlayerInteractor : MonoBehaviour
 
     private InputAction interactAction;
     private IInteractable current;
+    public IInteractable Current => current;
     private string lastPrompt;
 
     private void Awake()
