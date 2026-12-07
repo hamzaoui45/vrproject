@@ -158,6 +158,7 @@ public static partial class SimulationBuilder
         foreach (NearFarInteractor nf in Kit.All<NearFarInteractor>())
         {
             if (nf.GetComponent<LineOfSightFilter>() == null) nf.gameObject.AddComponent<LineOfSightFilter>();
+            if (nf.GetComponent<AimTargetFilter>() == null) nf.gameObject.AddComponent<AimTargetFilter>();
             interactors++;
         }
         foreach (MonoBehaviour b in Kit.All<MonoBehaviour>())
@@ -170,7 +171,7 @@ public static partial class SimulationBuilder
                 SetFloat(so, "m_ConeCastAngle", 14f);       // 6° -> 14° : on vise « à peu près »
                 SetFloat(so, "m_SphereCastRadius", 0.15f);
             }
-            else if (type == "SphereInteractionCaster") SetFloat(so, "m_CastRadius", 0.2f);   // saisie à la main : 10 -> 20 cm
+            else if (type == "SphereInteractionCaster") SetFloat(so, "m_CastRadius", 0.1f);   // toucher avec la main : 10 cm (sinon un objet proche « vole » la visée)
             else if (type == "PlayerInteractor") SetFloat(so, "range", 3.5f);
             else continue;
             so.ApplyModifiedPropertiesWithoutUndo();
@@ -191,7 +192,7 @@ public static partial class SimulationBuilder
                 if (bigger != size) { box.size = bigger; enlarged++; EditorUtility.SetDirty(box); }
             }
         }
-        report.Add("Visée tolérante : " + interactors + " mains (cône 14°, ligne de vue), " + enlarged + " zones agrandies");
+        report.Add("Visée tolérante : " + interactors + " mains (cône 14°, centre du rayon prioritaire, ligne de vue), " + enlarged + " zones agrandies");
     }
 
     private static void SetFloat(SerializedObject so, string name, float value)
