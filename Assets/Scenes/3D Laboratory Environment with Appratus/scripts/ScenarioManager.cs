@@ -198,7 +198,7 @@ public class ScenarioManager : MonoBehaviour
                 onFeedback.Invoke("Work finished, good job!");   // la journée continue
             else
             {
-                onFeedback.Invoke("Mission complete!");
+                onFeedback.Invoke("Training complete: all procedures done!");
                 onScenarioFinished.Invoke();
             }
             return;

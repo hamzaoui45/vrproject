@@ -221,7 +221,7 @@ public class TaskListUI : MonoBehaviour
     private void OnFinished()
     {
         progress.AddToClassList("finished");
-        progress.title = "MISSION COMPLETE";
+        progress.title = "TRAINING COMPLETE";
     }
 
     private void ShowFeedback(string msg)
@@ -247,8 +247,8 @@ public class TaskListUI : MonoBehaviour
         if (result == null || score == null) return;
 
         int seconds = Mathf.FloorToInt(score.Elapsed);
-        resultTitle.text = score.Success ? "MISSION SUCCESS" : "MISSION FAILED";
-        resultText.text = "Score: " + score.Score + "/100   Grade: " + score.Grade
+        resultTitle.text = score.Success ? "TRAINING PASSED" : "TRAINING NOT PASSED";
+        resultText.text = "Procedure assessment: " + score.Score + "/100   Level: " + score.Grade
                         + "\nMistakes: " + score.Mistakes + "   Skipped tasks: " + score.Skips
                         + "   Time: " + (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00");
 

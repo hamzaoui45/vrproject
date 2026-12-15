@@ -9,7 +9,7 @@
         </ui:VisualElement>
         <ui:Label name="prompt" class="prompt" text="E: interact" picking-mode="Ignore" />
         <ui:VisualElement name="result" class="result" picking-mode="Ignore">
-            <ui:Label name="result-title" class="result-title" text="MISSION SUCCESS" picking-mode="Ignore" />
+            <ui:Label name="result-title" class="result-title" text="TRAINING PASSED" picking-mode="Ignore" />
             <ui:Label name="result-text" class="result-text" text="" picking-mode="Ignore" />
             <ui:Label name="result-log" class="result-log" text="" enable-rich-text="true" picking-mode="Ignore" />
         </ui:VisualElement>

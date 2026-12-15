@@ -421,6 +421,29 @@ public class SelfTestRunner : MonoBehaviour
         foreach (var s in FindObjectsByType<XRSocketInteractor>(FindObjectsSortMode.None))
             Log("Socket " + s.name + " : " + (s.hasSelection ? "contient " + s.interactablesSelected[0].transform.name : "vide"));
 
+        // Filtrage par Interaction Layers (cours ch.6 §3.2) : chaque socket n'accepte que son type d'objet
+        if (manager != null)
+        {
+            var testObjs = new List<XRGrabInteractable>();
+            foreach (var b in FindObjectsByType<ChemicalBottle>(FindObjectsSortMode.None)) { testObjs.Add(b.GetComponent<XRGrabInteractable>()); break; }
+            foreach (var fe in Resources.FindObjectsOfTypeAll<FireExtinguisher>()) if (fe.gameObject.scene.IsValid()) { testObjs.Add(fe.GetComponent<XRGrabInteractable>()); break; }
+            var lamp = FindAnyObjectByType<Flashlight>(); if (lamp != null) testObjs.Add(lamp.GetComponent<XRGrabInteractable>());
+            int ok = 0, refused = 0;
+            foreach (var s in FindObjectsByType<XRSocketInteractor>(FindObjectsSortMode.None))
+            {
+                var line = new StringBuilder("Socket " + s.name + " :");
+                foreach (var o in testObjs)
+                {
+                    if (o == null) continue;
+                    bool overlap = (s.interactionLayers.value & o.interactionLayers.value) != 0;
+                    line.Append(" " + o.name + (overlap ? " ACCEPTÉ" : " refusé") + ";");
+                    if (overlap) ok++; else refused++;
+                }
+                Log(line.ToString());
+            }
+            Log("Couples socket/objet : " + ok + " acceptés, " + refused + " refusés");
+        }
+
         // Socket de la hotte : poser HCl puis NaOH = neutralisation
         XRSocketInteractor left = null, right = null;
         foreach (var s in FindObjectsByType<XRSocketInteractor>(FindObjectsSortMode.None))
@@ -453,12 +476,21 @@ public class SelfTestRunner : MonoBehaviour
             // Comme un joueur : la main droite saisit l'extincteur (il quitte le support)
             if (origin != null) { origin.transform.position = home + new Vector3(0f, 0f, -1.2f) - Vector3.up * (home.y - origin.transform.position.y); }
             yield return new WaitForSeconds(0.3f);
+            var cst2 = rightHand.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactors.Casters.CurveInteractionCaster>();
+            if (cst2 != null && cst2.castOrigin != null) cst2.castOrigin.rotation = Quaternion.LookRotation(ext.transform.position + Vector3.up * 0.3f - cst2.castOrigin.position);   // la main vise l'extincteur
+            Log("   avant : main tient " + rightHand.interactablesSelected.Count + " | possible " + manager.IsSelectPossible((IXRSelectInteractor)rightHand, (IXRSelectInteractable)ext) + " | ext " + ext.transform.name + " actif " + ext.transform.gameObject.activeInHierarchy);
             manager.SelectEnter((IXRSelectInteractor)rightHand, (IXRSelectInteractable)ext);
+            Log("   juste après : dans la main " + rightHand.IsSelecting((IXRSelectInteractable)ext) + " | support " + bracket.hasSelection);
+            yield return null;
+            Log("   1 image après : dans la main " + rightHand.IsSelecting((IXRSelectInteractable)ext) + " | support " + bracket.hasSelection);
             yield return new WaitForSeconds(1f);
             Log("Extincteur pris en main : dans la main " + rightHand.IsSelecting((IXRSelectInteractable)ext) + " | support " + (bracket.hasSelection ? "occupé" : "vide"));
             // On le lâche dans la zone du support : il s'y range
             manager.SelectExit((IXRSelectInteractor)rightHand, (IXRSelectInteractable)ext);
-            ext.transform.position = bracket.transform.TransformPoint(bracket.GetComponent<SphereCollider>().center);
+            Vector3 zoneCenter = bracket.transform.TransformPoint(bracket.GetComponent<SphereCollider>().center);
+            var extRb = ext.transform.GetComponent<Rigidbody>();
+            if (extRb != null) { extRb.linearVelocity = Vector3.zero; extRb.angularVelocity = Vector3.zero; extRb.position = zoneCenter; }
+            ext.transform.position = zoneCenter;   // relâché dans la zone du support
             yield return new WaitForSeconds(1.5f);
             Log("Extincteur reposé : support " + (bracket.hasSelection ? "occupé" : "vide"));
             var eg = ext as XRGrabInteractable;
