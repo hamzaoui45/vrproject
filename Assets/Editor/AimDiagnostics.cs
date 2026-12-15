@@ -99,6 +99,48 @@ public static class AimDiagnostics
         Debug.Log("Photos : " + i);
     }
 
+    [MenuItem("Tools/VR/Demo hotte (Play)")]
+    public static void DemoHood()
+    {
+        var d = Object.FindAnyObjectByType<ScenarioDirector>();
+        if (d != null) d.StartWorkday();
+        var st = Object.FindAnyObjectByType<MixingStation>();
+        foreach (var b in Resources.FindObjectsOfTypeAll<ChemicalBottle>())
+            if (b.gameObject.scene.IsValid() && (b.Chemical == Chemical.HCl || b.Chemical == Chemical.NaOH)) st.PourBottle(b);
+        st.SetHeater(1);
+    }
+
+    [MenuItem("Tools/VR/Photo hotte et guide")]
+    public static void PhotoHood()
+    {
+        Shot(new Vector3(-4.75f, 1.55f, 2.4f), new Vector3(-5.95f, 1.25f, 2.4f), "photo_hotte.png", 55f);
+        Shot(new Vector3(-5.2f, 1.6f, 2.5f), new Vector3(-6.02f, 1.62f, 1.7f), "photo_ecran.png", 45f);
+        Shot(new Vector3(-5.2f, 1.6f, 2.3f), new Vector3(-6.0f, 1.62f, 3.1f), "photo_affiche.png", 45f);
+        var cam = Camera.main;
+        if (cam != null) Shot(cam.transform.position, cam.transform.position + cam.transform.forward, "photo_vue.png", 70f);
+    }
+
+    static void Shot(Vector3 from, Vector3 at, string file, float fov)
+    {
+        var go = new GameObject("Photo");
+        var cam = go.AddComponent<Camera>();
+        cam.fieldOfView = fov;
+        go.transform.position = from;
+        go.transform.LookAt(at);
+        var rt = new RenderTexture(960, 640, 24);
+        cam.targetTexture = rt;
+        cam.Render();
+        RenderTexture.active = rt;
+        var tex = new Texture2D(960, 640, TextureFormat.RGB24, false);
+        tex.ReadPixels(new Rect(0, 0, 960, 640), 0, 0);
+        tex.Apply();
+        File.WriteAllBytes(file, tex.EncodeToPNG());
+        RenderTexture.active = null;
+        cam.targetTexture = null;
+        Object.DestroyImmediate(rt);
+        Object.DestroyImmediate(go);
+    }
+
     [MenuItem("Tools/VR/Test prompt")]
     public static void TestPrompt()
     {

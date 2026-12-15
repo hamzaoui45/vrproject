@@ -105,6 +105,16 @@ public class ScenarioDirector : MonoBehaviour
             TriggerEmergency(scenarios[Random.Range(0, scenarios.Count)]);
     }
 
+    private bool playerCaused;
+
+    // Urgence provoquée par le joueur à la hotte (ex. éthanol chauffé) : pas d'accident du technicien,
+    // le feu est déjà allumé là où le joueur l'a provoqué
+    public void TriggerPlayerEmergency(ScenarioDefinition scenario)
+    {
+        playerCaused = true;
+        TriggerEmergency(scenario);
+    }
+
     // Urgence pendant la journée : par un NPC (Update) ou par le joueur (MixingStation)
     public void TriggerEmergency(ScenarioDefinition scenario)
     {
@@ -134,6 +144,12 @@ public class ScenarioDirector : MonoBehaviour
             case ScenarioDefinition.Hazard.Fire:
             {
                 // Feu de solvant (extincteur à poudre) ou feu électrique sur un appareil (extincteur CO2)
+                if (playerCaused)
+                {
+                    FireHazard.NextClass = FireHazard.FireClass.Solvent;
+                    if (ForceBlocked || Random.value < blockedExitChance) StartCoroutine(BlockMainExit());
+                    break;
+                }
                 bool electrical = ForceElectrical || Random.value < electricalFireChance;
                 FireHazard.NextClass = electrical ? FireHazard.FireClass.Electrical : FireHazard.FireClass.Solvent;
                 FireHazard.ElectricalSpot = electrical && electricalFireSpot != null ? electricalFireSpot.position : (Vector3?)null;

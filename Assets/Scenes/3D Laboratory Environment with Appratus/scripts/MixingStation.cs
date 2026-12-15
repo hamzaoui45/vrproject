@@ -1,9 +1,23 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
-// La hotte : on y verse deux produits dans le bécher.
-// HCl + NaOH = neutralisation (le travail demandé).
-// Eau de Javel + acide ou ammoniaque = gaz toxique -> urgence provoquée par le joueur.
+// La hotte : un bécher posé sur une plaque chauffante.
+// On y verse des produits (flacons de la réserve) puis on peut chauffer.
+// Chimie simplifiée mais réaliste :
+//   HCl + NaOH            -> neutralisation (NaCl + eau), exothermique (+7 °C), pH 7  = protocole demandé
+//   Javel + HCl            -> chlore Cl2 (toxique)                       -> urgence « dégagement toxique »
+//   Javel + ammoniaque     -> chloramines (toxiques)                     -> urgence
+//   Javel + éthanol        -> chloroforme + chaleur (toxique)            -> urgence
+//   HCl + ammoniaque       -> fumées blanches de NH4Cl (irritant)        -> erreur
+// Chauffage :
+//   éthanol >= 78 °C (ébullition) : les vapeurs s'enflamment sur la plaque -> INCENDIE
+//   javel >= 40 °C : décomposition, chlore -> urgence toxique
+//   ammoniaque >= 35 °C : dégagement d'ammoniac (irritant ; toxique sans ventilation)
+//   HCl non neutralisé >= 50 °C : vapeurs corrosives
+//   solution >= 100 °C : ébullition, projections ; 15 s plus tard le bécher éclate
+//   solution neutralisée chauffée à 60 °C puis plaque éteinte = test de chauffage réussi
+// Un indicateur universel colore le liquide selon le pH (rouge acide, vert neutre, violet basique).
 public class MixingStation : MonoBehaviour, IInteractable
 {
     [SerializeField] private Transform liquid;              // cylindre du liquide dans le bécher
@@ -15,30 +29,55 @@ public class MixingStation : MonoBehaviour, IInteractable
     [SerializeField] private string stepId = "melange";
     [SerializeField] private float fullHeight = 0.08f;
 
+    [Header("Plaque chauffante et affichage")]
+    [SerializeField] private string heatStepId = "chauffer";
+    [SerializeField] private Renderer plateTop;               // dessus de la plaque (rougeoie quand elle chauffe)
+    [SerializeField] private TMP_Text display;                // écran : contenu, température, pH, plaque
+    [SerializeField] private Transform knob;                  // bouton de la plaque (tourne selon la puissance)
+
+    private static readonly string[] HeaterNames = { "OFF", "LOW (70 °C)", "HIGH (150 °C)" };
+
     private readonly List<ChemicalBottle> poured = new List<ChemicalBottle>();
-    private AudioSource pourSound;
-    private bool finished;
+    private readonly HashSet<string> once = new HashSet<string>();
+    private AudioSource pourSound, boilSound;
+    private bool neutralized, failed;
+    private float boilingSince = -1f;
+    private string lastEvent = "Pour HCl then NaOH (neutralisation)";
+    private Color lastEventColor = new Color(0.75f, 0.9f, 1f);
+    private float nextDisplay;
+    private Material plateMat;
+
+    public float Temperature { get; private set; } = 20f;
+    public int HeaterLevel { get; private set; }
+    public bool Neutralized => neutralized;
+    public bool Failed => failed;
+    public float PH => ComputePH();
+    public string LastEvent => lastEvent;
 
     public string Prompt
     {
         get
         {
-            if (finished) return "Experiment finished";
+            if (failed) return "Failed experiment: press RINSE to start again";
             if (ChemicalBottle.Carried.Count > 0) return "E: pour " + ChemicalBottle.Carried[0].DisplayName;
-            return "Fume hood: bring the chemicals from the storeroom";
+            if (poured.Count == 0) return "Fume hood: bring the chemicals from the storeroom";
+            return "Beaker: " + Contents() + "  |  " + Mathf.RoundToInt(Temperature) + " °C";
         }
     }
 
     private void Awake()
     {
         pourSound = SoundFactory.Source3D(gameObject, SoundFactory.Noise("Versement", 1f, 0.15f, 0.8f), false, 6f);
+        boilSound = SoundFactory.Source3D(gameObject, SoundFactory.Noise("Ebullition", 2f, 0.25f, 0.5f), true, 6f);
+        if (plateTop != null) plateMat = plateTop.material;
         SetLevel(0, Color.clear);
+        UpdateDisplay();
     }
 
     // Clavier : on verse le premier produit du panier
     public void Interact()
     {
-        if (finished) return;
+        if (failed) { Say("Failed experiment: press RINSE to start again", false); return; }
         if (ChemicalBottle.Carried.Count == 0)
         {
             ScenarioManager.Instance?.onFeedback.Invoke("Get the chemicals from the storeroom");
@@ -51,24 +90,25 @@ public class MixingStation : MonoBehaviour, IInteractable
     private void OnTriggerEnter(Collider other)
     {
         ChemicalBottle bottle = other.GetComponentInParent<ChemicalBottle>();
-        if (bottle != null && !bottle.Poured && !finished) Pour(bottle);
+        if (bottle != null && !bottle.Poured && !failed) Pour(bottle);
     }
 
     // VR : flacon posé dans un support (socket) de la hotte
     public void PourBottle(ChemicalBottle bottle)
     {
-        if (bottle != null && !bottle.Poured && !finished) Pour(bottle);
+        if (bottle != null && !bottle.Poured && !failed) Pour(bottle);
     }
 
     private void Pour(ChemicalBottle bottle)
     {
+        if (poured.Count >= 4) { Say("The beaker is full: rinse it first", false); return; }
         bottle.MarkPoured();
         poured.Add(bottle);
         pourSound.Play();
-        SetLevel(poured.Count, bottle.LiquidColor);
-        ScenarioManager.Instance?.onFeedback.Invoke("You pour: " + bottle.DisplayName);
-
-        if (poured.Count >= 2) Evaluate();
+        Say("You pour: " + bottle.DisplayName, true, false);
+        React();
+        SetLevel(poured.Count, IndicatorColor());
+        UpdateDisplay();
     }
 
     private bool Has(Chemical chemical)
@@ -78,46 +118,253 @@ public class MixingStation : MonoBehaviour, IInteractable
         return false;
     }
 
-    private void Evaluate()
+    // ---------------- Réactions au mélange ----------------
+    private void React()
     {
         ScenarioManager sm = ScenarioManager.Instance;
-        bool ventilated = VentilationSystem.Instance != null && VentilationSystem.Instance.Running;
 
-        // 1. Mélange interdit : dégagement de gaz toxique (chlore / chloramine)
-        if (Has(Chemical.Javel) && (Has(Chemical.HCl) || Has(Chemical.Ammoniaque)))
-        {
-            finished = true;
-            SetLevel(2, new Color(0.75f, 0.9f, 0.2f));
-            if (toxicCloud != null) toxicCloud.Release();
-            sm?.ReportMistake("Forbidden mix! Bleach + acid/ammonia = toxic gas");
-            if (director != null && toxicScenario != null) director.TriggerEmergency(toxicScenario);
-            return;
-        }
+        if (Has(Chemical.Javel) && Has(Chemical.HCl)) { Toxic("CHLORINE GAS! Bleach + acid releases toxic chlorine (Cl2)"); return; }
+        if (Has(Chemical.Javel) && Has(Chemical.Ammoniaque)) { Toxic("CHLORAMINE GAS! Bleach + ammonia gives toxic chloramines"); return; }
+        if (Has(Chemical.Javel) && Has(Chemical.Ethanol)) { Toxic("Bleach + ethanol makes chloroform and heat: toxic vapour"); return; }
 
-        // 2. Le bon protocole : neutralisation acide + base
-        if (Has(Chemical.HCl) && Has(Chemical.NaOH))
+        if (!neutralized && Has(Chemical.HCl) && Has(Chemical.NaOH))
         {
-            finished = true;
-            SetLevel(2, new Color(0.85f, 0.92f, 1f));
+            neutralized = true;
+            Temperature += 7f;   // réaction exothermique
             if (steam != null) steam.Play();
-            if (!ventilated) sm?.ReportMistake("Working without ventilation! Turn it on in the technical room");
-            sm?.onFeedback.Invoke("Neutralisation done: HCl + NaOH gives NaCl + water");
+            bool ventilated = VentilationSystem.Instance != null && VentilationSystem.Instance.Running;
+            if (!ventilated) Mistake("vent", "Working without ventilation! Turn it on in the technical room");
+            Say("Neutralisation: HCl + NaOH -> NaCl + water. Exothermic (+7 °C), pH 7", true);
             sm?.Log("HCl + NaOH neutralisation done", true);
             sm?.CompleteWhenCurrent(stepId);
             return;
         }
 
-        // 3. Autre mélange : erreur de protocole, on recommence
-        sm?.ReportMistake("Wrong mix: read the protocol on the fume hood");
-        Invoke(nameof(ResetMix), 2f);
+        if (Has(Chemical.HCl) && Has(Chemical.Ammoniaque))
+        {
+            Temperature += 5f;
+            Mistake("nh4cl", "White fumes of ammonium chloride (NH4Cl): irritating, not the protocol");
+            return;
+        }
+
+        if (poured.Count >= 2 && !neutralized && !once.Contains("wrong"))
+            Mistake("wrong", "Not the protocol: read the instructions on the fume hood, then RINSE");
     }
 
-    private void ResetMix()
+    // ---------------- Plaque chauffante ----------------
+    public void CycleHeater() => SetHeater((HeaterLevel + 1) % 3);
+
+    public void SetHeater(int level)
     {
+        HeaterLevel = Mathf.Clamp(level, 0, 2);
+        if (knob != null) knob.localRotation = Quaternion.Euler(HeaterLevel * 90f, 0f, 0f);
+        Say("Hot plate: " + HeaterNames[HeaterLevel], true, false);
+        bool ventilated = VentilationSystem.Instance != null && VentilationSystem.Instance.Running;
+        if (HeaterLevel > 0 && poured.Count > 0 && !ventilated) Mistake("heatvent", "Heating without ventilation! Switch it on first");
+
+        // Test de chauffage réussi : solution neutre chauffée à 60 °C puis plaque coupée avant l'ébullition
+        if (HeaterLevel == 0 && neutralized && !failed && Temperature >= 58f && Temperature < 100f && !once.Contains("heatok"))
+        {
+            once.Add("heatok");
+            Say("Heating test OK: the salt solution stays stable. Never heat bleach, ammonia or ethanol!", true);
+            ScenarioManager.Instance?.Log("Heating test on the neutral solution done safely", true);
+            ScenarioManager.Instance?.CompleteWhenCurrent(heatStepId);
+        }
+        UpdateDisplay();
+    }
+
+    private void Update()
+    {
+        float dt = Time.deltaTime;
+        bool hasLiquid = poured.Count > 0;
+        float boilPoint = Has(Chemical.Ethanol) ? 78f : 100f;
+
+        if (HeaterLevel > 0 && hasLiquid)
+        {
+            float rate = HeaterLevel == 1 ? 1.5f : 4f;            // °C par seconde
+            float plate = HeaterLevel == 1 ? 70f : 150f;
+            if (Temperature < plate) Temperature = Mathf.Min(Temperature + rate * dt, Mathf.Min(plate, boilPoint));
+        }
+        else if (Temperature > 20f) Temperature = Mathf.Max(20f, Temperature - 0.5f * dt);
+
+        if (plateMat != null)
+        {
+            float glow = HeaterLevel == 0 ? 0f : HeaterLevel == 1 ? 0.5f : 1f;
+            plateMat.SetColor("_BaseColor", Color.Lerp(new Color(0.08f, 0.08f, 0.09f), new Color(0.6f, 0.12f, 0.05f), glow));
+        }
+
+        if (hasLiquid && !failed) CheckHeat(boilPoint);
+
+        bool boiling = hasLiquid && Temperature >= boilPoint - 0.5f && HeaterLevel > 0;
+        if (boiling && !boilSound.isPlaying) boilSound.Play();
+        if (!boiling && boilSound.isPlaying) boilSound.Stop();
+        if (steam != null && boiling && !steam.isPlaying) steam.Play();
+
+        if (Time.time >= nextDisplay) { nextDisplay = Time.time + 0.25f; UpdateDisplay(); }
+    }
+
+    private void CheckHeat(float boilPoint)
+    {
+        bool ventilated = VentilationSystem.Instance != null && VentilationSystem.Instance.Running;
+
+        if (Has(Chemical.Ethanol))
+        {
+            if (Temperature >= 60f) Warn("etoh60", "Ethanol vapour is building up above the hot plate (flash point 13 °C)!");
+            if (Temperature >= 78f) { Fire("FIRE! Ethanol boils at 78 °C: its vapour ignited on the hot plate"); return; }
+        }
+        if (Has(Chemical.Javel) && Temperature >= 40f) { Toxic("Heated bleach decomposes and releases chlorine gas"); return; }
+        if (Has(Chemical.Ammoniaque) && Temperature >= 35f)
+        {
+            if (!ventilated) { Toxic("Heated ammonia releases NH3 gas: toxic without ventilation"); return; }
+            Mistake("nh3heat", "Heated ammonia releases irritating NH3 gas: never heat ammonia");
+        }
+        if (Has(Chemical.HCl) && !neutralized && Temperature >= 50f)
+        {
+            if (!ventilated) { Toxic("Hot hydrochloric acid gives off corrosive HCl fumes"); return; }
+            Mistake("hclheat", "Hot HCl gives off corrosive fumes: do not heat a concentrated acid");
+        }
+        if (neutralized && Temperature >= 60f && HeaterLevel > 0) Warn("at60", "60 °C reached: switch the hot plate OFF now");
+
+        // Ébullition de la solution aqueuse
+        if (Temperature >= boilPoint - 0.5f && HeaterLevel > 0)
+        {
+            if (boilingSince < 0f)
+            {
+                boilingSince = Time.time;
+                bool goggles = ScenarioManager.Instance != null && ScenarioManager.Instance.IsDone("lunettes");
+                Mistake("boil", goggles ? "Boiling! Hot splashes hit your goggles: switch the hot plate off"
+                                         : "Boiling! Hot splashes and no goggles: risk for your eyes");
+            }
+            else if (Time.time - boilingSince > 15f)
+            {
+                Fail("The beaker boiled dry and cracked: never leave a hot plate unattended");
+            }
+        }
+        else boilingSince = -1f;
+    }
+
+    // ---------------- Issues ----------------
+    private void Toxic(string message)
+    {
+        if (failed) return;
+        Fail(message);
+        SetLevel(poured.Count, new Color(0.75f, 0.9f, 0.2f));
+        if (toxicCloud != null) toxicCloud.Release();
+        if (director != null && toxicScenario != null) director.TriggerEmergency(toxicScenario);
+    }
+
+    private void Fire(string message)
+    {
+        if (failed) return;
+        Fail(message);
+        var fire = FindAnyObjectByType<FireHazard>(FindObjectsInactive.Include);
+        ScenarioDefinition fireScenario = null;
+        if (director != null)
+            foreach (var s in director.Scenarios) if (s != null && s.hazard == ScenarioDefinition.Hazard.Fire) fireScenario = s;
+        if (director != null && fireScenario != null) director.TriggerPlayerEmergency(fireScenario);
+        if (fire != null)
+        {
+            for (Transform t = fire.transform; t != null; t = t.parent)          // le feu est rangé dans un groupe désactivé hors incendie
+                if (!t.gameObject.activeSelf) t.gameObject.SetActive(true);
+            Vector3 spot = liquid != null ? liquid.position + Vector3.up * 0.1f : transform.position + Vector3.up;
+            fire.IgniteAt(spot, FireHazard.FireClass.Solvent, 0.2f);
+        }
+    }
+
+    private void Fail(string message)
+    {
+        failed = true;
+        HeaterLevel = 0;
+        ScenarioManager.Instance?.ReportMistake(message);
+        lastEvent = message;
+        lastEventColor = new Color(1f, 0.35f, 0.3f);
+        UpdateDisplay();
+    }
+
+    private void Mistake(string key, string message)
+    {
+        if (!once.Add(key)) return;
+        ScenarioManager.Instance?.ReportMistake(message);
+        lastEvent = message;
+        lastEventColor = new Color(1f, 0.6f, 0.25f);
+    }
+
+    private void Warn(string key, string message)
+    {
+        if (!once.Add(key)) return;
+        Say(message, false);
+    }
+
+    private void Say(string message, bool good, bool remember = true)
+    {
+        ScenarioManager.Instance?.onFeedback.Invoke(message);
+        if (!remember) return;
+        lastEvent = message;
+        lastEventColor = good ? new Color(0.5f, 1f, 0.6f) : new Color(1f, 0.85f, 0.3f);
+    }
+
+    // Rincer le bécher : les flacons retournent à la réserve, on peut recommencer un test
+    public void Rinse()
+    {
+        if (poured.Count == 0 && !failed) { Say("The beaker is already empty", false, false); return; }
         foreach (ChemicalBottle b in poured) b.ReturnToShelf();
         poured.Clear();
+        once.Clear();
+        neutralized = false;
+        failed = false;
+        boilingSince = -1f;
+        HeaterLevel = 0;
+        Temperature = 20f;
+        if (steam != null) steam.Stop();
         SetLevel(0, Color.clear);
-        ScenarioManager.Instance?.onFeedback.Invoke("Beaker cleaned: the bottles went back to the storeroom");
+        Say("Beaker rinsed: the bottles went back to the storeroom", true);
+        UpdateDisplay();
+    }
+
+    // ---------------- Affichage ----------------
+    private string Contents()
+    {
+        if (poured.Count == 0) return "empty";
+        var names = new List<string>();
+        foreach (ChemicalBottle b in poured) names.Add(Short(b.Chemical));
+        return string.Join(" + ", names);
+    }
+
+    private static string Short(Chemical c) => c == Chemical.Javel ? "Bleach" : c == Chemical.Ammoniaque ? "NH3" : c == Chemical.Ethanol ? "Ethanol" : c.ToString();
+
+    private float ComputePH()
+    {
+        if (poured.Count == 0) return 7f;
+        if (neutralized && !Has(Chemical.Javel) && !Has(Chemical.Ammoniaque)) return 7f;
+        if (Has(Chemical.HCl)) return Has(Chemical.Ammoniaque) ? 5f : 1f;
+        if (Has(Chemical.NaOH)) return 13f;
+        if (Has(Chemical.Javel)) return 12f;
+        if (Has(Chemical.Ammoniaque)) return 11f;
+        return 7f;
+    }
+
+    // Indicateur universel : rouge (acide) -> vert (neutre) -> violet (basique)
+    private Color IndicatorColor()
+    {
+        float ph = ComputePH();
+        if (ph <= 2f) return new Color(0.9f, 0.15f, 0.12f);
+        if (ph <= 5f) return new Color(0.95f, 0.6f, 0.1f);
+        if (ph <= 8f) return new Color(0.3f, 0.8f, 0.3f);
+        if (ph <= 11f) return new Color(0.2f, 0.4f, 0.9f);
+        return new Color(0.5f, 0.2f, 0.75f);
+    }
+
+    private void UpdateDisplay()
+    {
+        if (display == null) return;
+        string t = Mathf.RoundToInt(Temperature) + " °C";
+        string tColor = Temperature >= 78f ? "#FF5A4A" : Temperature >= 50f ? "#FFB347" : "#FFFFFF";
+        display.text =
+            "<b>BEAKER (universal indicator)</b>\n" +
+            "Contents: " + Contents() + "\n" +
+            "Temperature: <color=" + tColor + ">" + t + "</color>    pH: " + (poured.Count == 0 ? "-" : Mathf.RoundToInt(ComputePH()).ToString()) + "\n" +
+            "Hot plate: " + HeaterNames[HeaterLevel] + "\n" +
+            "<color=#" + ColorUtility.ToHtmlStringRGB(lastEventColor) + ">" + lastEvent + "</color>";
     }
 
     private void SetLevel(int count, Color color)
@@ -125,7 +372,7 @@ public class MixingStation : MonoBehaviour, IInteractable
         if (liquid == null) return;
         liquid.gameObject.SetActive(count > 0);
         Vector3 s = liquid.localScale;
-        s.y = fullHeight * 0.5f * Mathf.Clamp(count, 0, 2) * 0.5f + 0.0001f;
+        s.y = fullHeight * 0.5f * Mathf.Clamp(count, 0, 4) * 0.25f + 0.0001f;
         liquid.localScale = s;
         if (liquidRenderer != null && count > 0)
         {

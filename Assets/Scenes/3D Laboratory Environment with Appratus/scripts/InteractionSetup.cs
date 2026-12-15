@@ -17,6 +17,7 @@ public static class InteractionSetup
     {
         if (Object.FindAnyObjectByType<AimHighlighter>() == null) new GameObject("Surbrillance de visée").AddComponent<AimHighlighter>();
         if (Object.FindAnyObjectByType<SkipTaskInput>() == null) new GameObject("Passer une tâche").AddComponent<SkipTaskInput>();
+        if (Object.FindAnyObjectByType<StepGuide>() == null) new GameObject("Guide de la tâche").AddComponent<StepGuide>();
 
         int ui = LayerMask.NameToLayer("UI");
         foreach (NearFarInteractor hand in Object.FindObjectsByType<NearFarInteractor>(FindObjectsInactive.Include, FindObjectsSortMode.None))
