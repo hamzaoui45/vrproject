@@ -42,6 +42,9 @@ public static class CourseConfigFix
         foreach (var m in Object.FindObjectsByType<ContinuousMoveProvider>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         { Undo.RecordObject(m, "cfg"); m.moveSpeed = 1.5f; m.enableStrafe = true; m.enableFly = false; L("Move Speed 1.5 m/s (était 3.5)"); }
 
+        foreach (var j in Object.FindObjectsByType<UnityEngine.XR.Interaction.Toolkit.Locomotion.Jump.JumpProvider>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            if (j.gameObject.activeSelf) { Undo.RecordObject(j.gameObject, "cfg"); j.gameObject.SetActive(false); L("Saut (bouton A) désactivé : A/X = passer une tâche"); }
+
         // 3. Couches d'interaction : chaque socket n'accepte que son type d'objet
         var settings = AssetDatabase.LoadAssetAtPath<ScriptableObject>("Assets/XRI/Settings/Resources/InteractionLayerSettings.asset");
         if (settings != null)
