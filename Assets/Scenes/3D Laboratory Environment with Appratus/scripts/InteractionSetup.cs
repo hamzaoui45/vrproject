@@ -54,6 +54,10 @@ public static class InteractionSetup
         }
 
         FixWireframeCharacters();
+
+        // Application de formation (pas un jeu) : titre du panneau d'accueil
+        foreach (TMPro.TMP_Text t in Object.FindObjectsByType<TMPro.TMP_Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            if (t.text == "LAB SIMULATION") t.text = "LAB SAFETY TRAINING";
     }
 
     private static void FixWireframeCharacters()
