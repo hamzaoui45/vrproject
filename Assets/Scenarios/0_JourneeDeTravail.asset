@@ -30,10 +30,12 @@ MonoBehaviour:
   - id: ventilation
     description: 'Technical room: switch on the ventilation'
   - id: prendre_hcl
-    description: 'Storeroom: take the hydrochloric acid (HCl)'
+    description: 'Storeroom (back of the building): take the hydrochloric acid (HCl)'
   - id: prendre_naoh
     description: 'Storeroom: take the sodium hydroxide (NaOH)'
   - id: badge_labo
     description: Scan your badge to enter the lab
   - id: melange
     description: 'Fume hood: pour HCl then NaOH (neutralisation)'
+  - id: chauffer
+    description: "Fume hood: heat the solution to 60 \xB0C (hot plate LOW), then switch it OFF"

@@ -36,6 +36,7 @@ public static class SimulationSelfTest
     [MenuItem("Tools/VR/Self Test/Mécanismes VR")] public static void Mechanics() => Run("vr");
     [MenuItem("Tools/VR/Self Test/Visee")] public static void Aim() => Run("aim");
     [MenuItem("Tools/VR/Self Test/Passer tache")] public static void Skip() => Run("skip");
+    [MenuItem("Tools/VR/Self Test/Melanges et chauffe")] public static void Mixes() => Run("mix");
     [MenuItem("Tools/VR/Self Test/Incendie réaliste")] public static void Fire() => Run("fire");
 
     private static void Run(string mode)
@@ -81,6 +82,7 @@ public class SelfTestRunner : MonoBehaviour
         else if (mode == "fire") yield return Fire(director);
         else if (mode == "aim") yield return AimTest(director);
         else if (mode == "skip") yield return SkipTest(director);
+        else if (mode == "mix") yield return MixTest(director);
 
         ScreenCapture.CaptureScreenshot("selftest_" + mode + ".png");
         yield return new WaitForSeconds(0.5f);
@@ -278,6 +280,54 @@ public class SelfTestRunner : MonoBehaviour
         yield return new WaitForSeconds(8f);
         if (tech != null) Log("Technicien après « secourir » passée : a bougé de " + Vector3.Distance(p0, tech.transform.position).ToString("F1") + " m");
         Log("Liste : " + sm.CompletedSteps + "/" + sm.Steps.Count + " | score " + score.Score + " | note " + score.Grade);
+    }
+
+    private IEnumerator MixTest(ScenarioDirector director)
+    {
+        director.StartWorkday();
+        yield return new WaitForSeconds(1f);
+        if (VentilationSystem.Instance != null) VentilationSystem.Instance.SetMode(VentilationSystem.Mode.Normal);
+        var st = FindAnyObjectByType<MixingStation>();
+        Log("Tâches de la journée : " + ScenarioManager.Instance.Steps.Count + " | dernière : " + ScenarioManager.Instance.Steps[ScenarioManager.Instance.Steps.Count - 1].description);
+        Time.timeScale = 6f;
+
+        yield return MixCase(st, "1. HCl + NaOH puis chauffe LOW jusqu'à 60 °C puis OFF", new[] { Chemical.HCl, Chemical.NaOH }, 1, 60f, true);
+        yield return MixCase(st, "2. Javel + HCl", new[] { Chemical.Javel, Chemical.HCl }, 0, 0f, false);
+        yield return MixCase(st, "3. Javel + ammoniaque", new[] { Chemical.Javel, Chemical.Ammoniaque }, 0, 0f, false);
+        yield return MixCase(st, "4. HCl + ammoniaque", new[] { Chemical.HCl, Chemical.Ammoniaque }, 0, 0f, false);
+        yield return MixCase(st, "5. Javel seule chauffée", new[] { Chemical.Javel }, 2, 45f, false);
+        yield return MixCase(st, "6. Ammoniaque chauffée (ventilation ON)", new[] { Chemical.Ammoniaque }, 1, 40f, false);
+        yield return MixCase(st, "7. HCl + NaOH chauffé HIGH jusqu'à ébullition (+16 s)", new[] { Chemical.HCl, Chemical.NaOH }, 2, 100f, false, 16f);
+        yield return MixCase(st, "8. Éthanol chauffé HIGH", new[] { Chemical.Ethanol }, 2, 80f, false);
+        yield return new WaitForSeconds(2f);
+        var fh = FindAnyObjectByType<FireHazard>();
+        Log("Feu allumé après l'éthanol : " + FireHazard.AnyBurning + (fh != null ? " à " + fh.transform.position.ToString("F1") + " (hotte " + st.transform.position.ToString("F1") + ")" : ""));
+        Time.timeScale = 1f;
+    }
+
+    private IEnumerator MixCase(MixingStation st, string label, Chemical[] chems, int heater, float untilTemp, bool switchOff, float extraSeconds = 0f)
+    {
+        st.Rinse();
+        yield return null;
+        int mistakesBefore = 0; foreach (var e in ScenarioManager.Instance.History) if (!e.ok) mistakesBefore++;
+        foreach (var c in chems)
+        {
+            ChemicalBottle b = null;
+            foreach (var x in Resources.FindObjectsOfTypeAll<ChemicalBottle>()) if (x.gameObject.scene.IsValid() && x.Chemical == c) b = x;
+            if (b != null) st.PourBottle(b);
+            yield return null;
+        }
+        if (heater > 0)
+        {
+            st.SetHeater(heater);
+            float t0 = Time.time;
+            while (!st.Failed && st.Temperature < untilTemp - 0.5f && Time.time - t0 < 120f) yield return null;
+            if (extraSeconds > 0f) { float t1 = Time.time; while (!st.Failed && Time.time - t1 < extraSeconds) yield return null; }
+            if (switchOff) st.SetHeater(0);
+        }
+        yield return null;
+        int mistakesAfter = 0; foreach (var e in ScenarioManager.Instance.History) if (!e.ok) mistakesAfter++;
+        Log(label + " -> " + Mathf.RoundToInt(st.Temperature) + " °C, pH " + Mathf.RoundToInt(st.PH) + ", échec " + st.Failed + ", neutralisé " + st.Neutralized + ", erreurs +" + (mistakesAfter - mistakesBefore) + " | « " + st.LastEvent + " »");
     }
 
     private Component FindBottle(Chemical c)
@@ -522,6 +572,15 @@ public class SelfTestRunner : MonoBehaviour
         var hood = FindAnyObjectByType<MixingStation>();
         yield return Step("Verser 1", () => hood.Interact());
         yield return Step("Verser 2", () => hood.Interact());
+        if (!wrongMix)
+        {
+            hood.SetHeater(1);
+            Time.timeScale = 6f;
+            float th = 0f;
+            while (hood.Temperature < 60f && th < 20f) { th += Time.unscaledDeltaTime; yield return null; }
+            Time.timeScale = 1f;
+            yield return Step("Chauffe 60 °C puis OFF (" + Mathf.RoundToInt(hood.Temperature) + " °C)", () => hood.SetHeater(0));
+        }
 
         // Attente de l'urgence (accélérée)
         Time.timeScale = 4f;
