@@ -23,6 +23,9 @@ public static class InteractionSetup
         {
             if (hand.GetComponent<LineOfSightFilter>() == null) hand.gameObject.AddComponent<LineOfSightFilter>();
             if (hand.GetComponent<AimTargetFilter>() == null) hand.gameObject.AddComponent<AimTargetFilter>();
+            if (hand.GetComponent<TriggerPress>() == null) hand.gameObject.AddComponent<TriggerPress>();   // gâchette = appuyer sur un bouton
+            if (hand.transform.parent != null && hand.transform.parent.name.Contains("Left") && hand.transform.parent.GetComponent<ControlsHelpPanel>() == null)
+                hand.transform.parent.gameObject.AddComponent<ControlsHelpPanel>();                        // aide des commandes sur la main gauche
             foreach (SphereInteractionCaster near in hand.GetComponentsInChildren<SphereInteractionCaster>(true)) near.castRadius = 0.1f;
             foreach (CurveInteractionCaster far in hand.GetComponentsInChildren<CurveInteractionCaster>(true))
             {
@@ -30,6 +33,10 @@ public static class InteractionSetup
                 if (ui >= 0) far.raycastMask &= ~(1 << ui);   // le rayon passe à travers le panneau des tâches
             }
         }
+
+        // A / X servent à passer une tâche : le saut du rig (bouton A) est désactivé, inutile dans un labo
+        foreach (var jump in Object.FindObjectsByType<UnityEngine.XR.Interaction.Toolkit.Locomotion.Jump.JumpProvider>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            jump.gameObject.SetActive(false);
 
         // Joueur VR : collisions du corps et de la tête
         CharacterController rigBody = null;
