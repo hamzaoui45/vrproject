@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 // Aide des commandes sur la main gauche (comme une montre) : visible au début de la session,
-// puis affichée / masquée avec le bouton Menu (≡) de la manette gauche, ou H au clavier.
+// puis affichée / masquée avec le bouton Menu (≡) de la manette gauche, ou F2 au clavier.
 public class ControlsHelpPanel : MonoBehaviour
 {
     public const string Text =
@@ -30,7 +30,7 @@ public class ControlsHelpPanel : MonoBehaviour
         toggle = new InputAction("Aide", InputActionType.Button);
         toggle.AddBinding("<XRController>{LeftHand}/{MenuButton}");
         toggle.AddBinding("<XRController>{LeftHand}/menu");
-        toggle.AddBinding("<Keyboard>/h");
+        toggle.AddBinding("<Keyboard>/m");
         toggle.performed += _ => { visible = !visible; hideAt = float.MaxValue; };
         Build();
         hideAt = Time.time + showAtStart;

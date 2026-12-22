@@ -19,6 +19,11 @@ public static class InteractionSetup
         if (Object.FindAnyObjectByType<SkipTaskInput>() == null) new GameObject("Passer une tâche").AddComponent<SkipTaskInput>();
         if (Object.FindAnyObjectByType<StepGuide>() == null) new GameObject("Guide de la tâche").AddComponent<StepGuide>();
 
+        // Tests au clavier : raccourcis alignés sur les boutons du casque (seulement avec le simulateur XR)
+        GameObject sim = GameObject.Find("XR Interaction Simulator");
+        if (sim != null && sim.activeInHierarchy && Object.FindAnyObjectByType<SimulatorKeys>() == null)
+            new GameObject("Raccourcis simulateur").AddComponent<SimulatorKeys>();
+
         int ui = LayerMask.NameToLayer("UI");
         foreach (NearFarInteractor hand in Object.FindObjectsByType<NearFarInteractor>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
