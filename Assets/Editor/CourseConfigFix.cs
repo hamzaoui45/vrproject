@@ -77,7 +77,12 @@ public static class CourseConfigFix
             L("Socket " + s.name + " n'accepte que " + InteractionLayerMask.LayerToName(layer));
         }
         foreach (var nf in Object.FindObjectsByType<NearFarInteractor>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-        { Undo.RecordObject(nf, "cfg"); nf.interactionLayers = (1 << 0) | (1 << Flacon) | (1 << Extincteur) | (1 << Lampe); L("Near-Far " + nf.transform.parent.name + " : Default + Flacon + Extincteur + Lampe"); }
+        {
+            Undo.RecordObject(nf, "cfg");
+            nf.interactionLayers = (1 << 0) | (1 << Flacon) | (1 << Extincteur) | (1 << Lampe);
+            nf.farAttachMode = UnityEngine.XR.Interaction.Toolkit.Attachment.InteractorFarAttachMode.Near;
+            L("Near-Far " + nf.transform.parent.name + " : Default + Flacon + Extincteur + Lampe, Far Attach Mode = Near");
+        }
 
         // 4. Confort : vignette pendant les déplacements (réduit le mal des transports)
         var origin = Object.FindAnyObjectByType<XROrigin>();

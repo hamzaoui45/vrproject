@@ -27,6 +27,9 @@ public static class InteractionSetup
         int ui = LayerMask.NameToLayer("UI");
         foreach (NearFarInteractor hand in Object.FindObjectsByType<NearFarInteractor>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
+            // Saisie à distance : l'objet vient DANS la main (mode Near, cours ch.6) au lieu de rester au bout
+            // du rayon, où il traversait les murs et le sol quand on bougeait
+            hand.farAttachMode = UnityEngine.XR.Interaction.Toolkit.Attachment.InteractorFarAttachMode.Near;
             if (hand.GetComponent<LineOfSightFilter>() == null) hand.gameObject.AddComponent<LineOfSightFilter>();
             if (hand.GetComponent<AimTargetFilter>() == null) hand.gameObject.AddComponent<AimTargetFilter>();
             if (hand.GetComponent<TriggerPress>() == null) hand.gameObject.AddComponent<TriggerPress>();   // gâchette = appuyer sur un bouton
