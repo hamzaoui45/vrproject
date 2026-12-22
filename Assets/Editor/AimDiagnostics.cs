@@ -14,6 +14,8 @@ public static class AimDiagnostics
     public static void Dump()
     {
         var sb = new StringBuilder();
+        var sk = Object.FindAnyObjectByType<SimulatorKeys>();
+        if (sk != null) sb.AppendLine("Clavier téléportation : dernier impact " + sk.LastHit);
         if (Camera.main != null) sb.AppendLine("Caméra " + Path(Camera.main.transform) + " pos " + Camera.main.transform.position.ToString("F2") + " local " + Camera.main.transform.localPosition.ToString("F2") + " parent local " + Camera.main.transform.parent.localPosition.ToString("F2") + " crouched " + CrouchControl.Crouched);
         foreach (NearFarInteractor nf in Object.FindObjectsByType<NearFarInteractor>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
