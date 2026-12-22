@@ -1,0 +1,2 @@
+Avatars Microsoft Rocketbox (https://github.com/microsoft/Microsoft-Rocketbox), licence MIT, Copyright (c) Microsoft Corporation.
+Modeles utilises : Professions/Medical_Male_01 et Medical_Male_03 (blouse blanche).

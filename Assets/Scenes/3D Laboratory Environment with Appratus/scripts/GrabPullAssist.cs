@@ -13,7 +13,7 @@ public class GrabPullAssist : MonoBehaviour
 {
     [SerializeField] private float farGrabDistance = 0.25f;   // au-delà : saisie à distance
     [SerializeField] private float arrivedDistance = 0.06f;
-    [SerializeField] private float maxPullTime = 1.2f;
+    [SerializeField] private float maxPullTime = 0.3f;
 
     private XRGrabInteractable grab;
     private bool pulling;
@@ -43,6 +43,9 @@ public class GrabPullAssist : MonoBehaviour
         float gap = Gap(args.interactorObject);
         pulling = gap > farGrabDistance;
         pullStart = Time.time;
+        // Saisie à distance : l'objet arrive dans la main en une image (pas de trajet à travers le décor),
+        // puis il est tenu en Velocity Tracking (il bute contre les murs)
+        grab.attachEaseInTime = pulling ? 0f : 0.1f;
         grab.movementType = pulling ? XRBaseInteractable.MovementType.Instantaneous
                                     : XRBaseInteractable.MovementType.VelocityTracking;
     }
