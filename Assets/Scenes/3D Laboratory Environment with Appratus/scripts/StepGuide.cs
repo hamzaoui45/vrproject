@@ -131,19 +131,29 @@ public class StepGuide : MonoBehaviour
             if (!init) { b = r.bounds; init = true; } else b.Encapsulate(r.bounds);
         }
         float top = Mathf.Min(b.max.y, target.position.y + 2.2f);
-        Vector3 basePos = new Vector3(b.center.x, top + 0.08f, b.center.z);
-        float bob = Mathf.Sin(Time.time * 3f) * 0.04f;
-        beam.transform.position = basePos + Vector3.up * (0.6f + bob);
-        beam.transform.localScale = new Vector3(0.025f, 0.55f, 0.025f);
-        ring.transform.position = basePos + Vector3.up * bob;
-        ring.transform.localScale = new Vector3(0.22f, 0.006f, 0.22f);
+        Vector3 basePos = new Vector3(b.center.x, top + 0.03f, b.center.z);
+        float pulse = 1f + Mathf.Sin(Time.time * 4f) * 0.12f;
+
+        // Faisceau vers le haut, arrêté par la planche ou le plafond au-dessus (il ne traverse plus l'étagère)
+        float beamLength = 1.2f;
+        if (Physics.Raycast(basePos + Vector3.up * 0.02f, Vector3.up, out RaycastHit above, 1.2f, ~LayerMask.GetMask("Ignore Raycast", "UI"), QueryTriggerInteraction.Ignore))
+            beamLength = Mathf.Max(0.05f, above.distance - 0.02f);
+        beam.transform.position = basePos + Vector3.up * (beamLength * 0.5f);
+        beam.transform.localScale = new Vector3(0.02f, beamLength * 0.5f, 0.02f);
+        // Anneau lumineux qui « respire » autour de l'objet
+        float ringSize = Mathf.Clamp(Mathf.Max(b.size.x, b.size.z) * 1.6f, 0.15f, 0.8f) * pulse;
+        ring.transform.position = new Vector3(b.center.x, b.min.y + 0.01f, b.center.z);
+        ring.transform.localScale = new Vector3(ringSize, 0.004f, ringSize);
 
         Camera cam = Camera.main;
         if (cam == null) return;
         float dist = Vector3.Distance(cam.transform.position, target.position);
-        label.text = text + "\n<color=#9FEFFF>" + dist.ToString("0") + " m</color>";
-        label.transform.position = basePos + Vector3.up * (1.3f + bob);
-        label.fontSize = Mathf.Clamp(dist * 0.2f, 0.4f, 1.8f);
+        // Étiquette devant l'objet, côté joueur, à hauteur des yeux de l'objet
+        Vector3 toCam = cam.transform.position - b.center; toCam.y = 0f;
+        Vector3 labelPos = b.center + (toCam.sqrMagnitude > 0.01f ? toCam.normalized * Mathf.Min(0.45f, dist * 0.4f) : Vector3.zero) + Vector3.up * (b.extents.y + 0.18f);
+        label.text = text + "\n<color=#9FEFFF>" + dist.ToString("0.0") + " m</color>";
+        label.transform.position = labelPos;
+        label.fontSize = Mathf.Clamp(dist * 0.18f, 0.35f, 1.6f);
         label.transform.rotation = Quaternion.LookRotation(label.transform.position - cam.transform.position);
     }
 
