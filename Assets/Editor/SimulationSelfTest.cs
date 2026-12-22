@@ -192,6 +192,19 @@ public class SelfTestRunner : MonoBehaviour
         Breaker sockets = null; foreach (var b in FindObjectsByType<Breaker>(FindObjectsSortMode.None)) if (b.name.ToLower().Contains("prise") || b.name.ToLower().Contains("socket")) sockets = b;
         yield return AimCase("Disjoncteur prises", aim, los, aimF, hand, all, sockets, new Vector3(0.1f, -0.25f, 1.0f));
 
+        // Réserve : depuis l'allée, le premier objet touché par le rayon doit être le flacon (pas une boîte invisible)
+        foreach (var chem in new[] { Chemical.HCl, Chemical.NaOH })
+        {
+            var bottle = FindBottle(chem);
+            if (bottle == null) continue;
+            Vector3 eye = new Vector3(bottle.transform.position.x, 1.35f, -5.95f);
+            Vector3 aimAt = bottle.transform.position + Vector3.up * 0.1f;
+            var hits2 = Physics.RaycastAll(eye, (aimAt - eye).normalized, 4f, ~LayerMask.GetMask("UI", "Ignore Raycast"), QueryTriggerInteraction.Ignore);
+            System.Array.Sort(hits2, (a, c) => a.distance.CompareTo(c.distance));
+            string first = hits2.Length > 0 ? hits2[0].collider.name + (hits2[0].collider.GetComponentInParent<ChemicalBottle>() != null ? " (le flacon, OK)" : " (OBSTACLE)") : "rien";
+            Log("Réserve, rayon vers " + chem + " : premier objet touché = " + first);
+        }
+
         // À travers un mur : depuis l'accueil vers la blouse du vestiaire
         EquipmentItem coat = null; foreach (var e in FindObjectsByType<EquipmentItem>(FindObjectsSortMode.None)) if (e.name.Contains("Blouse")) coat = e;
         if (coat != null)
