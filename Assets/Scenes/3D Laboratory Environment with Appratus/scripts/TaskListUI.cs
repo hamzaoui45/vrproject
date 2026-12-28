@@ -22,6 +22,8 @@ public class TaskListUI : MonoBehaviour
     private ProgressBar progress;
     private VisualElement taskList;
     private Label feedback;
+    private VisualElement toast;
+    private Label headerTitle;
     private Label timer;
     private int shownSeconds = -1;
     private VisualElement result;
@@ -42,6 +44,8 @@ public class TaskListUI : MonoBehaviour
         progress  = root.Q<ProgressBar>("progress");
         taskList  = root.Q<VisualElement>("task-list");
         feedback  = root.Q<Label>("feedback");
+        toast     = root.Q<VisualElement>("toast");
+        headerTitle = root.Q<Label>("header-title");
         timer     = root.Q<Label>("timer");
         result    = root.Q<VisualElement>("result");
         resultTitle = root.Q<Label>("result-title");
@@ -68,7 +72,7 @@ public class TaskListUI : MonoBehaviour
         BuildRows();
         Subscribe();
         Refresh(false);
-        if (!sm.Running) ShowWaiting();
+        if (!sm.Running) ShowWaiting(); else SetHeader();
         taskPanel.AddToClassList("visible");   // fondu d'apparition défini dans le USS
     }
 
@@ -102,10 +106,13 @@ public class TaskListUI : MonoBehaviour
         taskList.Clear();
         rows.Clear();
 
+        int number = 0;
         foreach (ScenarioManager.Step step in sm.Steps)
         {
             TemplateContainer rowInstance = taskRowTemplate.Instantiate();
             rowInstance.Q<Label>("text").text = step.description;
+            Label num = rowInstance.Q<Label>("num");
+            if (num != null) num.text = (++number).ToString();
             taskList.Add(rowInstance);
             rows.Add(rowInstance.Q<VisualElement>("row"));
         }
@@ -114,10 +121,7 @@ public class TaskListUI : MonoBehaviour
         if (sm.Steps.Count > 0)
         {
             var hint = new Label("Stuck? Hold A / X (keyboard: Backspace) to skip the task: -" + (score != null ? score.PenaltyPerSkip : 15) + " pts");
-            hint.style.fontSize = 11;
-            hint.style.color = new Color(0.8f, 0.8f, 0.8f, 0.85f);
-            hint.style.marginTop = 4;
-            hint.style.whiteSpace = WhiteSpace.Normal;
+            hint.AddToClassList("task-hint");   // style dans le USS
             taskList.Add(hint);
         }
     }
@@ -127,7 +131,7 @@ public class TaskListUI : MonoBehaviour
         // Chronomètre : temps restant en minutes:secondes
         if (timer != null && sm != null && sm.Current != null && sm.Current.isWorkday)
         {
-            if (shownSeconds != -2) { shownSeconds = -2; timer.text = "WORK DAY"; }
+            if (shownSeconds != -2) { shownSeconds = -2; timer.text = ""; timer.AddToClassList("hidden"); }   // pas de chrono : le titre suffit
         }
         else if (score != null && timer != null && sm != null && sm.Running)
         {
@@ -152,8 +156,9 @@ public class TaskListUI : MonoBehaviour
     {
         taskList.Clear();
         rows.Clear();
-        progress.title = "CHOOSE AN EMERGENCY ON THE BOARD";
+        progress.title = "WAITING";
         timer.text = "--:--";
+        if (headerTitle != null) headerTitle.text = "CHOOSE ON THE BOARD";
     }
 
     // Nouvelle urgence : on reconstruit la liste et on remet l'écran de fin à zéro
@@ -165,9 +170,18 @@ public class TaskListUI : MonoBehaviour
         result.RemoveFromClassList("visible");
         result.RemoveFromClassList("failed");
         timer.RemoveFromClassList("low");
+        timer.RemoveFromClassList("hidden");
         shownSeconds = -1;
         Refresh(false);
+        SetHeader();
         if (sm.Current != null) ShowFeedback(sm.Current.title);
+    }
+
+    // Nom de l'exercice dans l'en-tête jaune
+    private void SetHeader()
+    {
+        if (headerTitle != null && sm != null && sm.Current != null)
+            headerTitle.text = sm.Current.title.ToUpperInvariant();
     }
 
     private void OnSkipped(string id)
@@ -192,15 +206,12 @@ public class TaskListUI : MonoBehaviour
             bool current = i == done;
 
             // L'apparence (couleurs, case cochée) est dans le USS : le C# ne fait qu'ajouter / retirer des classes
-            row.RemoveFromClassList("done");
-            row.RemoveFromClassList("current");
-            if (finished) row.AddToClassList("done");
-            if (current) row.AddToClassList("current");
+            bool skipped = finished && sm.IsSkippedIndex(i);
+            row.EnableInClassList("done", finished);
+            row.EnableInClassList("current", current);
+            row.EnableInClassList("skipped", skipped);
 
-            if (finished && sm.IsSkippedIndex(i))
-                row.Q<Label>("text").text = "<color=#FF9A4D><s>" + desc + "</s>  (skipped)</color>";
-            else
-                row.Q<Label>("text").text = finished ? "<s>" + desc + "</s>" : desc;
+            row.Q<Label>("text").text = skipped ? desc + "  <color=#FF8A3D>(skipped)</color>" : desc;
 
             if (animate && i == done - 1) Pop(row);
         }
@@ -227,17 +238,18 @@ public class TaskListUI : MonoBehaviour
     private void ShowFeedback(string msg)
     {
         feedback.text = msg;
+        if (toast != null) toast.AddToClassList("visible");
 
         // Erreurs et alertes en rouge (classe .wrong du USS)
         string m = msg.ToLowerInvariant();
         bool alert = false;
         foreach (string word in AlertWords) if (m.Contains(word)) { alert = true; break; }
-        if (alert) feedback.AddToClassList("wrong");
-        else feedback.RemoveFromClassList("wrong");
+        feedback.EnableInClassList("wrong", alert);
+        toast?.EnableInClassList("wrong", alert);
 
         // Efface le message après quelques secondes
         hideFeedback?.Pause();
-        hideFeedback = feedback.schedule.Execute(() => feedback.text = "")
+        hideFeedback = feedback.schedule.Execute(() => { feedback.text = ""; toast?.RemoveFromClassList("visible"); })
                                        .StartingIn((long)(feedbackDuration * 1000));
     }
 
@@ -259,7 +271,7 @@ public class TaskListUI : MonoBehaviour
             foreach (ScenarioManager.LogEntry entry in sm.History)
             {
                 int s = Mathf.FloorToInt(entry.time);
-                lines.Append(entry.ok ? "<color=#4dff66>[OK]</color> " : "<color=#ff4d4d>[MISTAKE]</color> ");
+                lines.Append(entry.ok ? "<color=#3DDC84><b>OK</b></color>   " : "<color=#FF6363><b>MISTAKE</b></color>   ");
                 lines.Append((s / 60).ToString("00") + ":" + (s % 60).ToString("00") + "  " + entry.text + "\n");
             }
             resultLog.text = lines.ToString();

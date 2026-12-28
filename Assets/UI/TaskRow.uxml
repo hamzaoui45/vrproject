@@ -1,6 +1,7 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
     <ui:VisualElement name="row" class="task-row" picking-mode="Ignore">
         <ui:VisualElement name="box" class="task-box" picking-mode="Ignore">
+            <ui:Label name="num" class="task-num" text="1" picking-mode="Ignore" />
             <ui:VisualElement name="check" class="task-check" picking-mode="Ignore" />
         </ui:VisualElement>
         <ui:Label name="text" class="task-text" text="Task" picking-mode="Ignore" />

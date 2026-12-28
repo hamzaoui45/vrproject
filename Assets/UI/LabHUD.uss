@@ -1,161 +1,348 @@
+/* =====================================================================
+   Identité visuelle « Lab Safety » : panneaux bleu nuit comme un poste de
+   contrôle de laboratoire, jaune sécurité des étiquettes de danger,
+   vert = fait, orange = passé, rouge = alerte, cyan = information.
+   ===================================================================== */
+
 /* ---------- Conteneur principal ---------- */
 .hud {
     flex-grow: 1;
     padding: 20px;
 }
 
-/* ---------- Panneau des tâches (en haut à gauche) ---------- */
+/* ---------- Panneau des tâches ---------- */
 .task-panel {
     width: 560px;
     opacity: 0;
-    transition-property: opacity;
-    transition-duration: 0.5s;
+    translate: 0 12px;
+    transition-property: opacity, translate;
+    transition-duration: 0.5s, 0.5s;
+    transition-timing-function: ease-out-cubic, ease-out-cubic;
 }
 
-/* Ajoutée par code au démarrage : le panneau apparaît en fondu */
 .task-panel.visible {
     opacity: 1;
+    translate: 0 0;
 }
 
-/* ---------- Barre de progression (contrôle ProgressBar) ---------- */
+/* En-tête : étiquette jaune sécurité */
+.header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px 10px 18px;
+    background-color: rgb(255, 199, 44);
+    border-top-left-radius: 10px;
+    border-top-right-radius: 10px;
+}
+
+.header-texts {
+    flex-shrink: 1;
+}
+
+.header-kicker {
+    font-size: 13px;
+    -unity-font-style: bold;
+    letter-spacing: 3px;
+    color: rgba(15, 18, 24, 0.7);
+    margin: 0;
+    padding: 0;
+}
+
+.header-title {
+    font-size: 26px;
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+    color: rgb(15, 18, 24);
+    margin: 0;
+    padding: 0;
+    white-space: normal;
+}
+
+/* Chrono : pastille noire dans l'en-tête */
+.timer {
+    font-size: 22px;
+    -unity-font-style: bold;
+    letter-spacing: 2px;
+    color: rgb(255, 199, 44);
+    background-color: rgb(15, 18, 24);
+    border-radius: 8px;
+    padding: 6px 12px;
+    margin: 0 0 0 12px;
+    -unity-text-align: middle-center;
+    min-width: 96px;
+}
+
+/* Journée de travail : pas de chrono */
+.timer.hidden {
+    display: none;
+}
+
+.timer.low {
+    color: rgb(255, 255, 255);
+    background-color: rgb(214, 48, 49);
+}
+
+/* Bande de hachures jaune/noir sous l'en-tête */
+.hazard-band {
+    height: 8px;
+    background-image: url("Icons/hazard_stripe.png");
+    background-repeat: repeat-x;
+    background-size: 32px 8px;
+}
+
+/* Corps du panneau */
+.body {
+    background-color: rgb(11, 19, 31);
+    padding: 12px 14px 14px 14px;
+    border-bottom-left-radius: 10px;
+    border-bottom-right-radius: 10px;
+    border-width: 0 1px 1px 1px;
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* ---------- Barre de progression ---------- */
 .progress {
-    margin: 0 0 8px 0;
+    margin: 0 0 10px 0;
+    min-height: 26px;
+}
+
+.progress .unity-progress-bar__container {
+    min-height: 26px;
 }
 
 .progress .unity-progress-bar__background {
-    height: 44px;
-    background-color: rgb(71, 71, 71);
-    border-width: 4px;
-    border-color: rgb(13, 13, 13);
+    height: 26px;
+    background-color: rgba(255, 255, 255, 0.07);
+    border-width: 0;
+    border-radius: 13px;
+    overflow: hidden;
 }
 
 .progress .unity-progress-bar__progress {
-    background-color: rgb(51, 217, 64);
+    background-color: rgb(61, 220, 132);
+    border-radius: 13px;
 }
 
 .progress .unity-progress-bar__title {
-    color: rgb(255, 255, 255);
-    font-size: 20px;
+    color: rgb(232, 238, 245);
+    font-size: 14px;
     -unity-font-style: bold;
+    letter-spacing: 2px;
 }
 
-/* Mission terminée : la barre devient dorée */
 .progress.finished .unity-progress-bar__progress {
-    background-color: rgb(255, 204, 26);
+    background-color: rgb(255, 199, 44);
+}
+
+.progress.finished .unity-progress-bar__title {
+    color: rgb(15, 18, 24);
 }
 
 /* ---------- Liste des tâches ---------- */
 .task-list {
-    background-color: rgba(26, 26, 26, 0.85);
-    padding: 14px 16px;
+    padding: 0;
 }
 
 .task-row {
     flex-direction: row;
     align-items: center;
-    min-height: 42px;
-    transition-property: scale;
-    transition-duration: 0.3s;
+    min-height: 40px;
+    padding: 4px 8px 4px 6px;
+    margin-bottom: 2px;
+    border-radius: 8px;
+    border-left-width: 4px;
+    border-color: rgba(0, 0, 0, 0);
+    transition-property: scale, background-color;
+    transition-duration: 0.3s, 0.3s;
 }
 
-/* Petit effet « pop » quand une tâche vient d'être terminée */
 .task-row.pop {
-    scale: 1.15 1.15;
+    scale: 1.06 1.06;
 }
 
+/* Pastille numérotée */
 .task-box {
     width: 28px;
     height: 28px;
-    margin-right: 14px;
-    padding: 5px;
-    background-color: rgb(77, 77, 77);
+    margin-right: 12px;
+    border-radius: 14px;
+    border-width: 2px;
+    border-color: rgba(232, 238, 245, 0.3);
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.task-num {
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: rgba(232, 238, 245, 0.55);
+    -unity-text-align: middle-center;
+    margin: 0;
+    padding: 0;
 }
 
 .task-check {
-    flex-grow: 1;
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    right: 3px;
+    bottom: 3px;
     display: none;
-    background-color: rgb(77, 255, 102);
+    background-image: url("Icons/check.png");
+    -unity-background-image-tint-color: rgb(11, 19, 31);
 }
 
 .task-text {
     flex-grow: 1;
     flex-shrink: 1;
     white-space: normal;
-    font-size: 24px;
-    -unity-font-style: bold;
-    color: rgba(255, 255, 255, 0.55);
+    font-size: 21px;
+    color: rgba(232, 238, 245, 0.6);
+    margin: 0;
+    padding: 0;
 }
 
-/* Tâche en cours : jaune */
+/* Tâche en cours : surlignée en jaune sécurité */
+.task-row.current {
+    background-color: rgba(255, 199, 44, 0.12);
+    border-color: rgb(255, 199, 44);
+}
+
 .task-row.current .task-box {
-    background-color: rgb(255, 235, 51);
+    background-color: rgb(255, 199, 44);
+    border-color: rgb(255, 199, 44);
+}
+
+.task-row.current .task-num {
+    color: rgb(15, 18, 24);
 }
 
 .task-row.current .task-text {
-    color: rgb(255, 235, 51);
+    color: rgb(255, 255, 255);
+    -unity-font-style: bold;
 }
 
-/* Tâche terminée : case cochée et texte vert */
+/* Tâche faite : pastille verte cochée, texte atténué */
+.task-row.done .task-box {
+    background-color: rgb(61, 220, 132);
+    border-color: rgb(61, 220, 132);
+}
+
+.task-row.done .task-num {
+    display: none;
+}
+
 .task-row.done .task-check {
     display: flex;
 }
 
 .task-row.done .task-text {
-    color: rgb(77, 255, 102);
+    color: rgba(232, 238, 245, 0.45);
 }
 
-/* ---------- Message de retour (Étape réussie / Mauvaise action) ---------- */
+/* Tâche passée (pénalité) : pastille orange */
+.task-row.skipped .task-box {
+    background-color: rgb(255, 138, 61);
+    border-color: rgb(255, 138, 61);
+}
+
+.task-row.skipped .task-check {
+    background-image: url("Icons/skip.png");
+}
+
+.task-hint {
+    font-size: 12px;
+    color: rgba(232, 238, 245, 0.5);
+    margin: 8px 0 0 4px;
+    white-space: normal;
+}
+
+/* ---------- Message de retour : notification ---------- */
+.toast {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 10px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background-color: rgb(11, 19, 31);
+    border-left-width: 5px;
+    border-color: rgb(95, 211, 243);
+    display: none;
+}
+
+.toast.visible {
+    display: flex;
+}
+
+.toast-icon {
+    width: 26px;
+    height: 26px;
+    margin-right: 12px;
+    flex-shrink: 0;
+    background-image: url("Icons/info.png");
+    -unity-background-image-tint-color: rgb(95, 211, 243);
+}
+
 .feedback {
-    margin-top: 8px;
-    white-space: normal;      /* le message revient à la ligne dans le panneau */
-    font-size: 26px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    white-space: normal;
+    font-size: 22px;
     -unity-font-style: bold;
-    color: rgb(255, 255, 255);
-    text-shadow: 2px 2px 2px rgba(0, 0, 0, 0.9);
+    color: rgb(232, 238, 245);
+    margin: 0;
+    padding: 0;
 }
 
-.feedback.wrong {
-    color: rgb(255, 77, 77);
+.toast.wrong {
+    border-color: rgb(255, 77, 77);
+    background-color: rgb(52, 14, 18);
 }
 
-/* ---------- Indication d'interaction (« E : prendre ... ») ---------- */
+.toast.wrong .toast-icon {
+    background-image: url("Icons/warn.png");
+    -unity-background-image-tint-color: rgb(255, 99, 99);
+}
+
+/* ---------- Indication d'interaction (Grip: prendre ...) ---------- */
 .prompt {
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 330px;
+    left: 25%;
+    right: 25%;
+    bottom: 190px;
     -unity-text-align: middle-center;
-    font-size: 42px;
-    -unity-font-style: bold;
-    color: rgb(150, 245, 255);
-    -unity-text-outline-width: 1.5px;
-    -unity-text-outline-color: rgb(0, 20, 30);
-    text-shadow: 2px 2px 4px rgba(0, 0, 0, 1);
-}
-
-/* ---------- Chronomètre ---------- */
-.timer {
-    font-size: 28px;
+    font-size: 30px;
     -unity-font-style: bold;
     color: rgb(255, 255, 255);
-    margin-bottom: 6px;
+    background-color: rgba(11, 19, 31, 0.9);
+    border-radius: 30px;
+    border-width: 3px;
+    border-color: rgb(255, 199, 44);
+    padding: 12px 28px;
+    white-space: normal;
+    display: none;          /* affiché par InteractionPromptUI seulement quand il y a une action */
 }
 
-.timer.low {
-    color: rgb(255, 77, 77);
+/* Masqué quand il n'y a rien à faire */
+.prompt.empty {
+    display: none;
 }
 
-/* ---------- Écran de fin (score et note) ---------- */
+/* ---------- Écran de fin ---------- */
 .result {
     position: absolute;
     left: 22%;
     right: 22%;
     top: 12%;
-    padding: 30px;
-    background-color: rgba(20, 20, 20, 0.92);
-    border-width: 4px;
-    border-color: rgb(255, 204, 26);
+    padding: 0 0 28px 0;
+    background-color: rgb(11, 19, 31);
+    border-radius: 14px;
+    border-width: 2px;
+    border-color: rgb(255, 199, 44);
     align-items: center;
+    overflow: hidden;
     display: none;
 }
 
@@ -167,29 +354,48 @@
     border-color: rgb(255, 77, 77);
 }
 
-.result-title {
-    font-size: 40px;
+.result-band {
+    align-self: stretch;
+    height: 14px;
+    background-size: 56px 14px;
+    margin-bottom: 18px;
+}
+
+.result-kicker {
+    font-size: 15px;
     -unity-font-style: bold;
-    color: rgb(255, 204, 26);
-    margin-bottom: 14px;
+    letter-spacing: 5px;
+    color: rgba(232, 238, 245, 0.55);
+    margin-bottom: 4px;
+}
+
+.result-title {
+    font-size: 42px;
+    -unity-font-style: bold;
+    letter-spacing: 2px;
+    color: rgb(255, 199, 44);
+    margin-bottom: 12px;
 }
 
 .result.failed .result-title {
-    color: rgb(255, 77, 77);
+    color: rgb(255, 99, 99);
 }
 
 .result-text {
     font-size: 24px;
-    color: rgb(255, 255, 255);
+    color: rgb(232, 238, 245);
     -unity-text-align: middle-center;
     white-space: normal;
+    padding: 0 30px;
 }
 
-/* ---------- Débriefing (liste des actions à la fin) ---------- */
 .result-log {
-    margin-top: 16px;
+    margin: 16px 30px 0 30px;
+    padding: 14px 18px;
     font-size: 18px;
-    color: rgb(230, 230, 230);
+    color: rgb(214, 222, 232);
+    background-color: rgba(255, 255, 255, 0.05);
+    border-radius: 10px;
     -unity-text-align: upper-left;
     white-space: normal;
     max-width: 900px;

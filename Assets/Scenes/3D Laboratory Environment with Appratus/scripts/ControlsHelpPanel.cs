@@ -7,14 +7,14 @@ using UnityEngine.InputSystem;
 public class ControlsHelpPanel : MonoBehaviour
 {
     public const string Text =
-        "<b>CONTROLS</b>\n" +
-        "<color=#9FEFFF>Left stick</color>  walk\n" +
-        "<color=#9FEFFF>Right stick ← →</color>  turn 45°\n" +
-        "<color=#9FEFFF>Right stick ↑</color>  aim teleport, release to go\n" +
-        "<color=#9FEFFF>Grip</color>  grab / take\n" +
-        "<color=#9FEFFF>Trigger</color>  press buttons, use held object\n" +
-        "<color=#9FEFFF>Hold A / X</color>  skip task (-15 pts)\n" +
-        "<color=#9FEFFF>Menu (≡)</color>  show / hide this help";
+        "<color=#FFC72C><b>CONTROLS</b></color>\n" +
+        "<color=#FFC72C>Left stick</color>  walk\n" +
+        "<color=#FFC72C>Right stick ← →</color>  turn 45°\n" +
+        "<color=#FFC72C>Right stick ↑</color>  aim teleport, release to go\n" +
+        "<color=#FFC72C>Grip</color>  grab / take\n" +
+        "<color=#FFC72C>Trigger</color>  press buttons, use held object\n" +
+        "<color=#FFC72C>Hold A / X</color>  skip task (-15 pts)\n" +
+        "<color=#FFC72C>Menu (≡)</color>  show / hide this help";
 
     [SerializeField] private float showAtStart = 25f;
 
@@ -47,11 +47,21 @@ public class ControlsHelpPanel : MonoBehaviour
         var bg = GameObject.CreatePrimitive(PrimitiveType.Quad);
         Destroy(bg.GetComponent<Collider>());
         bg.transform.SetParent(panel.transform, false);
-        bg.transform.localPosition = new Vector3(0.005f, 0.02f, 0.002f);
-        bg.transform.localScale = new Vector3(0.205f, 0.11f, 1f);
+        bg.transform.localPosition = new Vector3(0.005f, 0.0275f, 0.002f);
+        bg.transform.localScale = new Vector3(0.205f, 0.095f, 1f);
         var mat = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
-        mat.SetColor("_BaseColor", new Color(0.03f, 0.08f, 0.12f, 1f));
+        mat.SetColor("_BaseColor", new Color(0.043f, 0.075f, 0.12f, 1f));   // bleu nuit de l'interface
         bg.GetComponent<MeshRenderer>().sharedMaterial = mat;
+
+        // Liseré jaune sécurité en haut du panneau (même identité que le HUD)
+        var bar = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        Destroy(bar.GetComponent<Collider>());
+        bar.transform.SetParent(panel.transform, false);
+        bar.transform.localPosition = new Vector3(0.005f, 0.0775f, 0.0015f);
+        bar.transform.localScale = new Vector3(0.205f, 0.006f, 1f);
+        var barMat = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+        barMat.SetColor("_BaseColor", new Color(1f, 0.78f, 0.17f, 1f));
+        bar.GetComponent<MeshRenderer>().sharedMaterial = barMat;
 
         var textGo = new GameObject("Texte");
         textGo.transform.SetParent(panel.transform, false);
