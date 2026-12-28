@@ -1,28 +1,40 @@
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
+using UnityEngine.XR.Interaction.Toolkit.Attachment;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
-// Saisie conforme au cours (chapitre 6) : Movement Type = Velocity Tracking, l'objet tenu
-// bute contre les murs et les paillasses au lieu de les traverser.
-// Seul cas particulier : la saisie À DISTANCE. Tirer l'objet vers la main avec la physique le
-// coinçait contre les étagères ; pendant ce court trajet il se déplace directement, puis
-// repasse en Velocity Tracking dès qu'il est dans la main.
+// Saisie stable dans la main.
+// Tests en casque : en Velocity Tracking (physique), l'objet tenu suivait la main avec un temps de
+// retard (il « traînait » derrière quand le joueur marchait ou tournait) et tremblait contre les
+// paillasses. L'objet tenu suit donc la main directement (Instantaneous, sans lissage) : il reste
+// collé à la main, comme un objet réellement tenu. Il redevient physique dès qu'on le lâche.
+// Chaque objet reçoit aussi un point de prise (Attach) adapté à sa forme : poignée de l'extincteur,
+// milieu du flacon, badge tenu entre le pouce et l'index.
 [RequireComponent(typeof(XRGrabInteractable))]
 public class GrabPullAssist : MonoBehaviour
 {
-    [SerializeField] private float farGrabDistance = 0.25f;   // au-delà : saisie à distance
-    [SerializeField] private float arrivedDistance = 0.06f;
-    [SerializeField] private float maxPullTime = 0.3f;
-
     private XRGrabInteractable grab;
-    private bool pulling;
-    private float pullStart;
+    private Transform handAttach;    // prise en main
+    private Transform pivotAttach;   // pivot d'origine : utilisé par les supports (sockets), comme avant
 
     private void Awake()
     {
         grab = GetComponent<XRGrabInteractable>();
-        grab.movementType = XRBaseInteractable.MovementType.VelocityTracking;
+        grab.movementType = XRBaseInteractable.MovementType.Instantaneous;
+        grab.smoothPosition = false;
+        grab.smoothRotation = false;
+        grab.attachEaseInTime = 0.05f;
+        grab.throwOnDetach = false;
+        grab.useDynamicAttach = false;
+        grab.farAttachMode = InteractableFarAttachMode.Near;   // saisie à distance : l'objet vient dans la main
+        if (grab.attachTransform == null)
+        {
+            handAttach = CreateAttach();
+            pivotAttach = new GameObject("Attach (support)").transform;
+            pivotAttach.SetParent(transform, false);
+            grab.attachTransform = handAttach;
+        }
     }
 
     private void OnEnable()
@@ -39,39 +51,84 @@ public class GrabPullAssist : MonoBehaviour
 
     private void OnGrab(SelectEnterEventArgs args)
     {
-        if (args.interactorObject is XRSocketInteractor) return;   // le socket impose son propre mode
-        float gap = Gap(args.interactorObject);
-        pulling = gap > farGrabDistance;
-        pullStart = Time.time;
-        // Saisie à distance : l'objet arrive dans la main en une image (pas de trajet à travers le décor),
-        // puis il est tenu en Velocity Tracking (il bute contre les murs)
-        grab.attachEaseInTime = pulling ? 0f : 0.1f;
-        grab.movementType = pulling ? XRBaseInteractable.MovementType.Instantaneous
-                                    : XRBaseInteractable.MovementType.VelocityTracking;
+        // Main ou support : l'objet suit directement (le support le pose à sa place sans rebond)
+        grab.movementType = XRBaseInteractable.MovementType.Instantaneous;
+        // Dans un support, l'objet est posé par son pivot (position prévue des supports) ; en main, par sa prise
+        if (handAttach != null) grab.attachTransform = args.interactorObject is XRSocketInteractor ? pivotAttach : handAttach;
     }
 
     private void OnRelease(SelectExitEventArgs args)
     {
-        pulling = false;
-        grab.movementType = XRBaseInteractable.MovementType.VelocityTracking;
-    }
-
-    private void Update()
-    {
-        if (!pulling || !grab.isSelected) return;
-        var hand = grab.firstInteractorSelecting;
-        if (hand == null) return;
-        if (Gap(hand) < arrivedDistance || Time.time - pullStart > maxPullTime)
+        if (handAttach != null) grab.attachTransform = handAttach;   // prochaine prise : par la poignée
+        // Lâché : pas de vitesse héritée d'un à-coup de la main
+        var rb = GetComponent<Rigidbody>();
+        if (rb != null && !rb.isKinematic)
         {
-            pulling = false;
-            grab.movementType = XRBaseInteractable.MovementType.VelocityTracking;   // dans la main : physique
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
         }
     }
 
-    private float Gap(IXRSelectInteractor hand)
+    // Point de prise calculé d'après la forme de l'objet (boîte englobante en coordonnées locales)
+    private Transform CreateAttach()
     {
-        Transform a = grab.GetAttachTransform(hand);
-        Transform b = hand.GetAttachTransform(grab);
-        return a != null && b != null ? Vector3.Distance(a.position, b.position) : 0f;
+        Bounds b = LocalBounds();
+        var t = new GameObject("Attach (prise)").transform;
+        t.SetParent(transform, false);
+
+        Vector3 s = b.size;
+        if (GetComponent<FireExtinguisher>() != null)
+        {
+            // Poignée en haut : l'extincteur pend sous la main, debout
+            t.localPosition = new Vector3(b.center.x, b.max.y - Mathf.Min(0.12f, s.y * 0.15f), b.center.z);
+            t.localRotation = Quaternion.identity;
+        }
+        else if (GetComponent<BadgeCard>() != null)
+        {
+            // Badge : tenu par un bord, la carte debout face à l'avant (on la présente au lecteur)
+            t.localPosition = b.center;
+            int thin = s.x <= s.y && s.x <= s.z ? 0 : (s.y <= s.z ? 1 : 2);
+            // l'axe le plus fin de la carte (son épaisseur) pointe vers l'avant de la main
+            Vector3 thinAxis = thin == 0 ? Vector3.right : thin == 1 ? Vector3.up : Vector3.forward;
+            Vector3 up = thin == 1 ? Vector3.forward : Vector3.up;
+            t.localRotation = Quaternion.LookRotation(thinAxis, up);
+        }
+        else
+        {
+            // Flacon, lampe, kit : tenu par le milieu, dans son sens normal
+            t.localPosition = b.center;
+            t.localRotation = Quaternion.identity;
+        }
+        return t;
+    }
+
+    private Bounds LocalBounds()
+    {
+        var rs = GetComponentsInChildren<Renderer>(true);
+        bool any = false;
+        Bounds b = new Bounds(Vector3.zero, Vector3.one * 0.05f);
+        foreach (var r in rs)
+        {
+            if (r is ParticleSystemRenderer || r is LineRenderer || r is TrailRenderer) continue;
+            if (r.GetComponent<TMPro.TMP_Text>() != null) continue;
+            Bounds wb = r.bounds;
+            foreach (Vector3 corner in Corners(wb))
+            {
+                Vector3 p = transform.InverseTransformPoint(corner);
+                if (!any) { b = new Bounds(p, Vector3.zero); any = true; }
+                else b.Encapsulate(p);
+            }
+        }
+        return b;
+    }
+
+    private static Vector3[] Corners(Bounds w)
+    {
+        Vector3 a = w.min, z = w.max;
+        return new[]
+        {
+            new Vector3(a.x, a.y, a.z), new Vector3(z.x, a.y, a.z), new Vector3(a.x, z.y, a.z), new Vector3(a.x, a.y, z.z),
+            new Vector3(z.x, z.y, a.z), new Vector3(z.x, a.y, z.z), new Vector3(a.x, z.y, z.z), new Vector3(z.x, z.y, z.z)
+        };
     }
 }

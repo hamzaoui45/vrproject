@@ -473,9 +473,35 @@ public class NPCRoam : MonoBehaviour, IInteractable, IEvacuee
             ScenarioManager.Instance.onFeedback.Invoke("Technician down! Put on PPE, raise the alarm, then help him");
     }
 
+    // Allongé : la capsule suit le corps (du bassin à la tête) pour que le rayon du joueur le touche
+    // quelle que soit la direction dans laquelle il est tombé
+    private Animator bodyAnimator;
+    private bool lyingNow;
+
+    private void LateUpdate()
+    {
+        if (!lyingNow || body == null) return;
+        if (bodyAnimator == null) bodyAnimator = GetComponentInChildren<Animator>();
+        Transform hips = bodyAnimator != null ? bodyAnimator.GetBoneTransform(HumanBodyBones.Hips) : null;
+        Transform head = bodyAnimator != null ? bodyAnimator.GetBoneTransform(HumanBodyBones.Head) : null;
+        if (hips == null || head == null) return;
+        Vector3 a = transform.InverseTransformPoint(hips.position);
+        Vector3 b = transform.InverseTransformPoint(head.position);
+        Vector3 d = b - a;
+        if (Mathf.Abs(d.y) > Mathf.Max(Mathf.Abs(d.x), Mathf.Abs(d.z))) return;   // en train de se relever
+        body.direction = Mathf.Abs(d.x) > Mathf.Abs(d.z) ? 0 : 2;
+        Vector3 flat = new Vector3(d.x, 0f, d.z);
+        Vector3 c = (a + b) * 0.5f - flat.normalized * 0.4f;   // décalé vers les jambes
+        c.y = Mathf.Max(0.25f, c.y);
+        body.center = c;
+        body.radius = 0.35f;
+        body.height = flat.magnitude + 1.4f;   // tête -> pieds
+    }
+
     // Quand il est allongé, le collider suit son corps pour que le joueur puisse le viser
     private void SetLying(bool lying)
     {
+        lyingNow = lying;
         if (body == null) return;
 
         if (lying)

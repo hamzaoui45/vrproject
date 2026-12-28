@@ -64,6 +64,12 @@ public static class NPCAnimatorBuilder
         OnCondition(collapse, getUp, "GetUp");
         AfterClip(getUp, injuredWalk, 0.95f);
 
+        // Victime aveuglée (vertige) que le joueur guide : elle marche blessée au lieu de glisser en vertige
+        AnimatorStateTransition dizzyWalk = dizzy.AddTransition(injuredWalk);
+        dizzyWalk.hasExitTime = false;
+        dizzyWalk.duration = 0.3f;
+        dizzyWalk.AddCondition(AnimatorConditionMode.If, 0f, "Injured");
+
         AnimatorStateTransition toWalk = locomotion.AddTransition(injuredWalk);
         toWalk.hasExitTime = false;
         toWalk.duration = 0.3f;
