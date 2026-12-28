@@ -147,7 +147,6 @@ public class SimulatorKeys : MonoBehaviour
             { "[  and  ]", "choose left / right hand" },
             { "G", "grip: grab / take" },
             { "T", "trigger: press button, spray" },
-            { "2  or  F", "B / Y: crouch" },
             { "Hold 1  or  Backspace", "A / X: skip task" },
             { "M", "Menu: controls on the hand" },
             { "F1", "hide this list" } };

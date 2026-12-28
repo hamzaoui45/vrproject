@@ -134,12 +134,8 @@ public class SelfTestRunner : MonoBehaviour
         Log("Fumée : niveau " + SmokeLayer.Level.ToString("F2") + " | bas de la couche " + SmokeLayer.Bottom.ToString("F2") + " m | tête " + cam.transform.position.y.ToString("F2") + " m | dans la fumée " + SmokeLayer.PlayerInSmoke + " | brouillard " + RenderSettings.fog);
         ScreenCapture.CaptureScreenshot("selftest_fire_debout.png");
         yield return new WaitForSeconds(0.5f);
-        var crouch = FindAnyObjectByType<CrouchControl>();
-        if (crouch != null) crouch.Toggle();
-        yield return new WaitForSeconds(1.5f);
-        Log("Accroupi : tête " + cam.transform.position.y.ToString("F2") + " m | dans la fumée " + SmokeLayer.PlayerInSmoke);
-        ScreenCapture.CaptureScreenshot("selftest_fire_accroupi.png");
-        yield return new WaitForSeconds(0.5f);
+        // Accroupissement retiré : on vérifie que le joueur debout reste sous la fumée
+        Log("Debout sous la fumée (accroupi retiré) : " + (!SmokeLayer.PlayerInSmoke ? "OK" : "ÉCHEC, tête dans la fumée"));
 
         // Chemin d'évacuation des PNJ avec la porte bloquée
         var agentPath = new UnityEngine.AI.NavMeshPath();

@@ -13,7 +13,6 @@ public class ControlsHelpPanel : MonoBehaviour
         "<color=#9FEFFF>Right stick ↑</color>  aim teleport, release to go\n" +
         "<color=#9FEFFF>Grip</color>  grab / take\n" +
         "<color=#9FEFFF>Trigger</color>  press buttons, use held object\n" +
-        "<color=#9FEFFF>B / Y</color>  crouch under smoke\n" +
         "<color=#9FEFFF>Hold A / X</color>  skip task (-15 pts)\n" +
         "<color=#9FEFFF>Menu (≡)</color>  show / hide this help";
 

@@ -19,24 +19,33 @@ public class CrouchControl : MonoBehaviour
     private bool baseRead;
     private float offset;
 
+    // Accroupissement retiré de l'application (demande après tests) : le composant reste dans la scène
+    // mais ne fait plus rien. La fumée reste au-dessus de la tête du joueur debout (SmokeLayer).
     private void Awake()
     {
+        Crouched = false;
+        enabled = false;
+        return;
+#pragma warning disable CS0162
         action = new InputAction("Accroupi", InputActionType.Button);
         action.AddBinding("<Keyboard>/f");
         action.AddBinding("<XRController>{LeftHand}/secondaryButton");
         action.AddBinding("<XRController>{RightHand}/secondaryButton");
         action.performed += _ => Toggle();
         if (InputSystem.actions != null) projectCrouch = InputSystem.actions.FindAction("Crouch");
+#pragma warning restore CS0162
     }
 
     private void OnEnable()
     {
+        if (action == null) return;
         action.Enable();
         if (projectCrouch != null) projectCrouch.performed += OnProjectCrouch;
     }
 
     private void OnDisable()
     {
+        if (action == null) return;
         action.Disable();
         if (projectCrouch != null) projectCrouch.performed -= OnProjectCrouch;
     }
@@ -45,6 +54,7 @@ public class CrouchControl : MonoBehaviour
 
     public void Toggle()
     {
+        if (!enabled) return;
         Crouched = !Crouched;
         ScenarioManager.Instance?.onFeedback.Invoke(Crouched ? "Crouching: you are below the smoke" : "Standing");
     }

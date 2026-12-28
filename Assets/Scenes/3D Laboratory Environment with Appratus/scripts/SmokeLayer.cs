@@ -1,8 +1,8 @@
 using UnityEngine;
 
 // Couche de fumée pendant un incendie : elle s'accumule sous le plafond puis descend.
-// Debout dans la fumée on ne voit presque plus rien (brouillard épais) et on tousse :
-// il faut s'accroupir pour rester sous la couche et trouver la sortie.
+// Elle reste au-dessus de la tête du joueur debout (2 m) : la pièce s'assombrit et un léger voile
+// apparaît, il faut sortir vite. (L'accroupissement a été retiré après les tests en casque.)
 public class SmokeLayer : MonoBehaviour
 {
     [SerializeField] private Transform layerTop;           // plan sombre vu d'en dessous
@@ -20,6 +20,7 @@ public class SmokeLayer : MonoBehaviour
     public static float Level { get; private set; }        // 0 = pas de fumée, 1 = couche au plus bas
     public static bool PlayerInSmoke { get; private set; }
     public static float Bottom { get; private set; } = 10f;
+    private const float MinBottom = 2.0f;                  // jamais sous 2 m : le joueur debout reste sous la couche
 
     private bool savedFog;
     private Color savedColor;
@@ -47,7 +48,7 @@ public class SmokeLayer : MonoBehaviour
         else
             Level = Mathf.MoveTowards(Level, 0f, Time.deltaTime / clearTime);
 
-        Bottom = Mathf.Lerp(ceiling, lowest, Level);
+        Bottom = Mathf.Lerp(ceiling, Mathf.Max(lowest, MinBottom), Level);
         bool visible = Level > 0.01f;
         Show(visible);
         if (visible)
@@ -106,13 +107,13 @@ public class SmokeLayer : MonoBehaviour
         {
             hinted = true;
             nextMistake = Time.time + mistakeEvery;
-            ScenarioManager.Instance?.onFeedback.Invoke("Smoke! Crouch (F, or Y/B button) and move below the smoke");
+            ScenarioManager.Instance?.onFeedback.Invoke("Smoke is building up! Leave the lab quickly");
         }
         else if (Time.time >= nextMistake && mistakes < 3)
         {
             mistakes++;
             nextMistake = Time.time + mistakeEvery;
-            ScenarioManager.Instance?.ReportMistake("You are breathing smoke: stay crouched!");
+            ScenarioManager.Instance?.ReportMistake("You stayed in the smoke too long: leave the lab!");
         }
     }
 
