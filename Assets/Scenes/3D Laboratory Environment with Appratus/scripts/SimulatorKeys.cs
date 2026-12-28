@@ -16,7 +16,7 @@ public class SimulatorKeys : MonoBehaviour
     private XROrigin origin;
     private TeleportationProvider provider;
     private GameObject marker;
-    private bool showHelp = true;
+    private bool showHelp = false;   // liste cachée par défaut (F1 pour l'afficher en test)
     private bool aiming, valid;
     private TeleportRequest request;
     private GUIStyle box, label;
@@ -149,7 +149,7 @@ public class SimulatorKeys : MonoBehaviour
             { "T", "trigger: press button, spray" },
             { "Hold 1  or  Backspace", "A / X: skip task" },
             { "M", "Menu: controls on the hand" },
-            { "F1", "hide this list" } };
+            { "F1", "show / hide this list" } };
         float x = Screen.width - 470, y = 10, h = 20;
         GUI.Box(new Rect(x, y, 460, 34 + rows.GetLength(0) * h), "", box);
         GUI.Label(new Rect(x + 10, y + 6, 440, h), "<b>KEYBOARD  =  QUEST CONTROLLER</b>", label);
