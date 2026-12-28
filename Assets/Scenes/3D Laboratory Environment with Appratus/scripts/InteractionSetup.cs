@@ -31,6 +31,10 @@ public static class InteractionSetup
             // du rayon, où il traversait les murs et le sol quand on bougeait
             hand.farAttachMode = UnityEngine.XR.Interaction.Toolkit.Attachment.InteractorFarAttachMode.Near;
             if (hand.GetComponent<LineOfSightFilter>() == null) hand.gameObject.AddComponent<LineOfSightFilter>();
+            // Objet tenu : le joystick sert à marcher / tourner, il ne doit pas faire tourner ni avancer
+            // l'objet dans la main (option « manipulation » du rig de démo XRI, qui le faisait tourner)
+            foreach (var attach in (hand.transform.parent != null ? hand.transform.parent : hand.transform).GetComponentsInChildren<UnityEngine.XR.Interaction.Toolkit.Attachment.InteractionAttachController>(true))
+                attach.useManipulationInput = false;
             if (hand.GetComponent<AimTargetFilter>() == null) hand.gameObject.AddComponent<AimTargetFilter>();
             if (hand.GetComponent<TriggerPress>() == null) hand.gameObject.AddComponent<TriggerPress>();   // gâchette = appuyer sur un bouton
             if (hand.transform.parent != null && hand.transform.parent.name.Contains("Left") && hand.transform.parent.GetComponent<ControlsHelpPanel>() == null)

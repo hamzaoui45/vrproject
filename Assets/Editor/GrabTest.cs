@@ -53,6 +53,10 @@ public class GrabTestRunner : MonoBehaviour
         var origin = FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>();
         var cc = origin.GetComponent<CharacterController>();
         Camera cam = Camera.main;
+        int manip = 0, total = 0;
+        foreach (var ac in FindObjectsByType<UnityEngine.XR.Interaction.Toolkit.Attachment.InteractionAttachController>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        { total++; if (ac.useManipulationInput) manip++; }
+        Log("Joystick qui fait tourner l'objet tenu (manipulation) : actif sur " + manip + "/" + total + " mains (attendu 0)");
 
         string[] names = { "Badge", "Extincteur", "Flacon Hydrochloric acid (HCl)", "Lampe torche" };
         int shot = 0;
