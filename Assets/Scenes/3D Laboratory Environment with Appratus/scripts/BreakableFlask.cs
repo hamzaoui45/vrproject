@@ -44,8 +44,14 @@ public class BreakableFlask : MonoBehaviour
         if (puddlePrefab != null)
             Instantiate(puddlePrefab, position + Vector3.up * 0.01f, Quaternion.identity);
 
-        if (ScenarioManager.Instance != null)
-            ScenarioManager.Instance.onFeedback.Invoke("Chemical spill! Put on your PPE, then raise the alarm");
+        // Message selon l'exercice : dans l'exercice Incendie, c'est le solvant renversé qui va prendre feu
+        ScenarioManager sm = ScenarioManager.Instance;
+        if (sm != null)
+        {
+            bool fire = sm.Current != null && sm.Current.hazard == ScenarioDefinition.Hazard.Fire;
+            sm.onFeedback.Invoke(fire ? "The technician dropped a flask of solvent! Raise the alarm"
+                                      : "Chemical spill! Put on your PPE, then raise the alarm");
+        }
 
         onBroken.Invoke();
 
