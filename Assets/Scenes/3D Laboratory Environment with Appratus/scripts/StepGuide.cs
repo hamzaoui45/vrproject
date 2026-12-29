@@ -86,6 +86,17 @@ public class StepGuide : MonoBehaviour
                 if (fe != null) return fe.transform;
             }
         }
+        // Hotte : chauffe -> panneau HOT PLATE ; expérience libre -> bécher
+        if (id == "chauffer" || id == "chauffer_libre" || id == "verser" || id == "melanger")
+        {
+            var station = FindAnyObjectByType<MixingStation>();
+            if (station != null)
+            {
+                if ((id == "chauffer" || id == "chauffer_libre") && station.HeatControl != null) return station.HeatControl;
+                Transform beaker = station.transform.Find("Bécher");
+                return beaker != null ? beaker : station.transform;
+            }
+        }
         if (!map.TryGetValue(id, out var list)) return null;
         foreach (Component c in list)
         {

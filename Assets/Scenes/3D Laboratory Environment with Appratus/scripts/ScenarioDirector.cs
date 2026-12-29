@@ -11,6 +11,7 @@ public class ScenarioDirector : MonoBehaviour
 {
     [Header("Scénarios")]
     [SerializeField] private ScenarioDefinition workday;
+    [SerializeField] private ScenarioDefinition freeLab;      // expérience libre (bouton FREE EXPERIMENT)
     [SerializeField] private List<ScenarioDefinition> scenarios = new List<ScenarioDefinition>();   // urgences possibles
     [SerializeField] private Vector2 emergencyDelay = new Vector2(30f, 75f);   // après l'entrée au labo
     [SerializeField] private string labEntryStep = "badge_labo";
@@ -67,6 +68,18 @@ public class ScenarioDirector : MonoBehaviour
         started = true;
         ScenarioManager.Instance.LoadScenario(workday);
         ShowOnBoard(workday);
+    }
+
+    // Expérience libre : toutes les portes ouvertes, on prend les produits qu'on veut et on les mélange
+    // à la hotte ; un mélange dangereux déclenche au hasard gaz toxique, incendie ou explosion.
+    public void StartFreeLab()
+    {
+        if (started || freeLab == null) return;
+        started = true;
+        MixingStation.FreeMode = true;
+        ScenarioManager.Instance.LoadScenario(freeLab);
+        ShowOnBoard(freeLab);
+        SlidingDoor.ReleaseAll();
     }
 
     // index = -1 : exercice tiré au hasard

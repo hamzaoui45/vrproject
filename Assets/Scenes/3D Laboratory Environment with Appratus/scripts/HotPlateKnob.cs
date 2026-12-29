@@ -8,6 +8,8 @@ public class HotPlateKnob : MonoBehaviour, IInteractable
 
     public string Prompt => station == null ? "" : "E: hot plate -> " + Next[station.HeaterLevel] + "  (" + Mathf.RoundToInt(station.Temperature) + " °C)";
 
+    public void Bind(MixingStation s) => station = s;
+
     public void Interact()
     {
         if (station != null) station.CycleHeater();
