@@ -44,6 +44,8 @@ public class FireExtinguisher : HandHeldItem
         remaining = capacity;
         UpdateGauge();
         SetupSprayLook();
+        if (GetComponent<UprightGrabTransformer>() == null)
+            gameObject.AddComponent<UprightGrabTransformer>().aim = nozzle;
     }
 
     // ---------- Aspect réaliste du jet ----------
@@ -238,6 +240,8 @@ public class FireExtinguisher : HandHeldItem
     {
         Unsubscribe();
     }
+
+    // VR : porté debout par la poignée, jet orienté par la main -> UprightGrabTransformer (ajouté dans Awake)
 
     private void Unsubscribe()
     {

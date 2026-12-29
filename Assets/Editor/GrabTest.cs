@@ -58,12 +58,13 @@ public class GrabTestRunner : MonoBehaviour
         { total++; if (ac.useManipulationInput) manip++; }
         Log("Joystick qui fait tourner l'objet tenu (manipulation) : actif sur " + manip + "/" + total + " mains (attendu 0)");
 
-        string[] names = { "Badge", "Extincteur", "Flacon Hydrochloric acid (HCl)", "Lampe torche" };
+        string[] names = { "Badge", "Extincteur", "Extincteur CO2", "Flacon Hydrochloric acid (HCl)", "Lampe torche" };
         int shot = 0;
         foreach (string n in names)
         {
             XRGrabInteractable grab = null;
-            foreach (var g in FindObjectsByType<XRGrabInteractable>(FindObjectsSortMode.None)) if (g.name == n) grab = g;
+            foreach (var g in FindObjectsByType<XRGrabInteractable>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (g.name == n) grab = g;
+            if (grab != null && !grab.gameObject.activeInHierarchy) grab.gameObject.SetActive(true);
             if (grab == null) { Log(n + " : introuvable"); continue; }
 
             // Le joueur se place à côté de l'objet, regarde devant lui
@@ -99,6 +100,23 @@ public class GrabTestRunner : MonoBehaviour
             }
             hand.transform.parent.Rotate(0f, -60f, 0f, Space.Self);
             yield return new WaitForSeconds(0.2f);
+
+            // Extincteur : main inclinée vers le bas -> le corps doit rester vertical, le jet suivre la main
+            var ext = grab.GetComponent<FireExtinguisher>();
+            if (ext != null)
+            {
+                float maxTilt = 0f, maxAim = 0f;
+                for (int i = 0; i < 30; i++)
+                {
+                    hand.transform.parent.Rotate(2f, 0f, 1f, Space.Self);   // pique et roule la manette
+                    yield return null;
+                    maxTilt = Mathf.Max(maxTilt, Vector3.Angle(grab.transform.up, Vector3.up));
+                    var nz = ext.GetComponentInChildren<ParticleSystem>(true).transform;
+                    maxAim = Mathf.Max(maxAim, Vector3.Angle(nz.forward, h.forward));
+                }
+                hand.transform.parent.Rotate(-60f, 0f, -30f, Space.Self);
+                Log("   extincteur : inclinaison max du corps " + maxTilt.ToString("F1") + "° (attendu ~0) | écart jet/main " + maxAim.ToString("F1") + "° (attendu ~0) | poignée-main " + Vector3.Distance(a.position, h.position).ToString("F3") + " m");
+            }
             Log(n + " : tenu " + grab.isSelected + " | mode " + grab.movementType + " | écart max objet-main pendant la marche et les gestes " + maxGap.ToString("F3") + " m | point de prise " + a.name + " " + a.localPosition.ToString("F2"));
 
             // Photo de la main qui tient l'objet
