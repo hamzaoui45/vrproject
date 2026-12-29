@@ -15,6 +15,7 @@ public class ToxicCloud : MonoBehaviour
     private bool active;
 
     public bool GasInAir => level > 0.05f;
+    public float Level => level;   // 0..1, pour les effets sur le joueur
 
     private void Awake()
     {

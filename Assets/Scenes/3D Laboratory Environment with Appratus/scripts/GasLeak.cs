@@ -18,6 +18,7 @@ public class GasLeak : MonoBehaviour
 
     public bool IsLeaking => leaking && !closed;
     public bool GasInAir => level > 0.05f;               // une étincelle serait dangereuse
+    public float Level => level;   // 0..1, pour les effets sur le joueur
 
     private void Awake()
     {

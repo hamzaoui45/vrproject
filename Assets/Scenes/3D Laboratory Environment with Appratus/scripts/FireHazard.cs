@@ -126,7 +126,7 @@ public class FireHazard : MonoBehaviour
         if (!isSpread && ScenarioManager.Instance != null)
             ScenarioManager.Instance.onFeedback.Invoke(CurrentClass == FireClass.Electrical
                 ? "Electrical fire! Use the CO2 extinguisher"
-                : "Solvent fire! Use the powder extinguisher, stay below the smoke");
+                : "Solvent fire! Use the powder extinguisher");
     }
 
     private void Update()
